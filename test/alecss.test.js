@@ -75,15 +75,30 @@ test("hover, focus, dark, pseudo elements", async () => {
 	assert.ok(out.includes(".h\\:bg-main:hover"));
 	assert.ok(out.includes(".f\\:bd-main:focus-visible"));
 	assert.ok(out.includes(".dark .d\\:ds-n"));
-	assert.ok(out.includes(".b\\:co-main::before,.b\\:co-main>.svg"));
+	assert.ok(out.includes(".b\\:co-main::before"));
 	assert.match(out, /\.a\\:icon::after,\n\.b\\:icon::before\{content:''/);
 });
 
-test("colour: tones, intensities, and a tone wins over bg-n", async () => {
-	const out = await css("bg-n bg-main bg-300 co-lead bd-line");
-	assert.ok(out.includes("--bg-tone:var(--main);--bg-solid:var(--main)"));
-	assert.ok(out.includes("--bg-solid:initial;--bg-p:35%;--bg-t:#0000"));
-	assert.ok(out.indexOf("--bg-solid:transparent") < out.indexOf("--bg-solid:var(--main)"));
+test("colour: a tone sets the family variable, a tone wins over bg-n, bg-main/30 mixes", async () => {
+	const out = await css("bg-n bg-main bg-main/30 co-lead bd-line");
+	assert.ok(out.includes("--bg:var(--main)"));
+	assert.ok(out.includes("--bg-c:var(--main);--bg-p:30%"));
+	assert.ok(out.includes("background-color:var(--bg)"));
+	assert.ok(out.indexOf("--bg:transparent") < out.indexOf("--bg:var(--main)"));
+	assert.equal(await css("bg-main/120 bg-nope/30 bg-300"), "");
+});
+
+test("text, background and border colours combine, each with its own variable", async () => {
+	const out = await css("co-lead bg-mute bd-main co-main/60 bg-main/30 bd-line/20");
+	for (const piece of ["--co:var(--lead)", "--bg:var(--mute)", "--bd:var(--main)", "--co-c:var(--text)".replace("text", "main"), "--bg-c:var(--main)", "--bd-c:var(--line)"]) {
+		assert.ok(out.includes(piece), piece);
+	}
+	assert.ok(out.includes("color:var(--co)") && out.includes("background-color:var(--bg)") && out.includes("border-color:var(--bd)"));
+});
+
+test("a page has at most three color-mix, one per family, even with hover, focus and dark variants", async () => {
+	const out = await build({ content: '<p class="co-main/60 h:co-text/20 bg-main/30 h:bg-mute/50 f:bg-main/5 bd-line/20 d:bd-main/40 button">Hi</p><input><dialog></dialog>' });
+	assert.ok(out.split("color-mix").length - 1 <= 3, `${out.split("color-mix").length - 1} color-mix`);
 });
 
 test("text: font size brings its line height; lh- wins", async () => {
@@ -102,9 +117,122 @@ test("scroll and the rest", async () => {
 
 test("the stylesheet starts with the base and keeps the layer order", async () => {
 	const out = await build({ content: '<p class="gp-8">' });
-	assert.ok(out.startsWith("/*"));
-	assert.ok(out.includes("@layer theme,base,components,utilities,layout;"));
+	assert.ok(out.startsWith("@layer theme,base,components,utilities,layout;"));
+	assert.ok(!out.includes("/*"));
 	assert.ok(out.includes("[hidden]{display:none!important}"));
 	assert.ok(!out.includes("system-ui,"));
 	assert.ok(out.trimEnd().endsWith("}"));
+});
+
+test("the base only carries the parts the pages use", async () => {
+	const plain = await build({ content: '<p class="gp-8">Hi</p>' });
+	for (const gone of ["dialog", "::file-selector-button", "progress{", "[popover]", "[type=range]", "details", "table{", "breadcrumb", ".pagination"]) {
+		assert.ok(!plain.includes(gone), gone);
+	}
+	assert.ok(plain.includes("[hidden]{display:none!important}"));
+	assert.ok(plain.includes("prefers-reduced-motion"));
+
+	const form = await build({ content: '<form><label>A</label><input type="checkbox"><button type="submit">Go</button></form>' });
+	for (const kept of ["[type=checkbox]", "input,textarea,select", ":where(button,[type=button]", "label{", "summary::after"]) {
+		assert.ok(form.includes(kept), kept);
+	}
+	assert.ok(!form.includes("dialog"));
+
+	const rich = await build({ content: '<table></table><details></details><dialog></dialog><div class="breadcrumb pagination container"></div><div popover></div>' });
+	for (const kept of ["table{", "details{", "dialog{", ".breadcrumb a", ".pagination", ".container{", "[popover]"]) {
+		assert.ok(rich.includes(kept), kept);
+	}
+});
+
+test("without content the whole base is written", async () => {
+	const { baseCss } = await import("../src/index.js");
+	const all = await baseCss();
+	for (const kept of ["dialog{", "[type=range]", "progress{", ".skl{"]) assert.ok(all.includes(kept), kept);
+});
+
+test("@theme replaces a token, --color- adds a colour, the rest goes in @layer layout", async () => {
+	const css = "@theme{--main:light-dark(#111,#eee);--color-brand:#0a7}\n/* note */\n.menu{color:var(--brand)}";
+	const out = await build({ content: '<p class="bg-brand bg-main">Hi</p>', css });
+	assert.equal(out.split("--main:").length - 1, 1);
+	assert.ok(out.includes("--main:light-dark(#111,#eee)"));
+	assert.ok(!out.includes("#0B57D0"));
+	assert.ok(out.includes("--brand:#0a7"));
+	assert.ok(out.includes(".bg-brand"));
+	assert.ok(!out.includes("@theme"));
+	assert.ok(out.includes("@layer layout{\n.menu{color:var(--brand)}\n}"));
+});
+
+test("only the variables something reads are written", async () => {
+	const plain = await build({ content: '<p class="gp-8">Hi</p>' });
+	for (const gone of ["--sand:", "--done:", "--fail:", "--info:", "--ff-se:", "--ff-mo:", "--menu:"]) assert.ok(!plain.includes(gone), gone);
+	for (const kept of ["--body:", "--text:", "--ff-sa:"]) assert.ok(plain.includes(kept), kept);
+	const used = await build({ content: '<p class="co-done bg-sand"></p><pre>x</pre>' });
+	for (const kept of ["--done:", "--sand:", "--ff-mo:"]) assert.ok(used.includes(kept), kept);
+});
+
+test("comments inside @theme are ignored", async () => {
+	const out = await build({ content: '<p class="co-main">Hi</p>', css: "@theme{\n/* --main:red; */\n--lead:#123;/* note */\n}" });
+	assert.ok(!out.includes("/*"));
+	assert.ok(out.includes("--main:light-dark(#0B57D0"));
+});
+
+test("init writes an @theme with every default token that build reads back", async () => {
+	const { themeStarter } = await import("../src/index.js");
+	const starter = await themeStarter();
+	for (const token of ["--body:", "--main:", "--ff-sa:", "--ff-se:"]) assert.ok(starter.includes(token), token);
+	const plain = await build({ content: '<p class="co-main">Hi</p>' });
+	const same = await build({ content: '<p class="co-main">Hi</p>', css: starter });
+	assert.equal(same, plain);
+});
+
+test("minify: no line breaks and no last semicolon", async () => {
+	const out = await build({ content: "gp-16 fz-14", minify: true });
+	assert.ok(!out.trim().includes("\n"));
+	assert.ok(out.includes("--gp:1rem}.fz-14{"));
+});
+
+test("! makes every declaration of a class important, alone or after a variant", async () => {
+	const out = await css("!px-8 md:!gp-16");
+	assert.ok(out.includes("padding-inline:var(--px) !important") || out.includes("padding-inline:var(--px)!important"));
+	assert.ok(out.includes("--px:.5rem !important") || out.includes("--px:.5rem!important"));
+	assert.match(out, /@media \(width>=45rem\)\{\n\.md\\:\\!gp-16/);
+});
+
+test("unknownClasses: a known family with a value that matches nothing is reported", async () => {
+	const { unknownClasses } = await import("../src/index.js");
+	const page = `<div class="my-o gp-16 pgrs-1 md:gp-x mingcute--star-fill"></div><div class:list={["w-100", cond && "fl-c", \`py-\${n}\`]}>`;
+	assert.deepEqual(await unknownClasses(page), ["md:gp-x", "my-o"]);
+	assert.deepEqual(await unknownClasses('<p class="bg-brand">', { extraTones: ["brand"] }), []);
+});
+
+test("themeTones lists the colours a project adds", async () => {
+	const { themeTones } = await import("../src/index.js");
+	assert.deepEqual(themeTones("@theme{--color-brand:#f00;--main:#00f;--color-main:#111}"), ["brand"]);
+});
+
+test("--keep: a base part is written even if no page seems to use it", async () => {
+	const { baseCss } = await import("../src/index.js");
+	assert.ok(!(await baseCss("<p>hi</p>")).includes("textarea"));
+	assert.ok((await baseCss("<p>hi</p>", { keep: ["textarea"] })).includes("textarea"));
+	assert.ok((await baseCss("<p>hi</p>", { keep: ["all"] })).includes("textarea"));
+});
+
+test("catalog: only classes the preset really turns into CSS, with variants", async () => {
+	const { catalog, catalogFiles } = await import("../src/catalog.js");
+	const list = await catalog();
+	assert.ok(list.base.includes("gp-16") && list.base.includes("bg-main/50") && list.base.includes("fl-c"));
+	assert.ok(!list.base.includes("gp-zz") && !list.base.includes("my-o"));
+	assert.ok(list.all.includes("md:gp-16") && list.all.includes("h:bg-main"));
+	const files = catalogFiles(list);
+	assert.ok(files.css.includes(".md\\:gp-16{}"));
+	assert.equal(JSON.parse(files.json).globalAttributes[0].name, "class");
+});
+
+test("base snapshot: the whole base only changes on purpose (UPDATE_SNAPSHOT=1 npm test to accept)", async () => {
+	const { baseCss } = await import("../src/index.js");
+	const { readFile, writeFile } = await import("node:fs/promises");
+	const file = new URL("./base.snapshot.css", import.meta.url);
+	const now = await baseCss();
+	if (process.env.UPDATE_SNAPSHOT) await writeFile(file, now);
+	assert.equal(now, await readFile(file, "utf8"), "base.css changed: check the diff, then UPDATE_SNAPSHOT=1 npm test");
 });

@@ -36,8 +36,15 @@ From the terminal, read your pages and write one stylesheet (theme, base and the
 ```sh
 npx alecss "src/**/*.{astro,html}" -o public/site.css
 npx alecss "src/**/*.{astro,html}" -o public/site.css --watch
+npx alecss init src/site.css   # a starter file with every token
 npx alecss "src/**/*.html" -o public/utilities.css --no-base
+npx alecss "src/**/*.{astro,html}" --css src/site.css -o public/site.css
+npx alecss "src/**/*.html" -o public/site.css --keep input,select   # force base parts no page seems to use
+npx alecss catalog .vscode/alecss   # the class list for editor autocomplete (see below)
 ```
+
+If a class looks like ALECSS (a known family, like `gp-` or `my-`) but no rule turns it into CSS, the generator prints it:
+`[alecss] 1 class(es) look like ALECSS but match no rule (typo?): my-o`. Only `class=""` and `class:list={}` are checked.
 
 From code:
 
@@ -45,26 +52,72 @@ From code:
 import { build, readContent } from "alecss";
 
 const { content } = await readContent(["src/**/*.astro"]);
-const css = await build({ content }); // { content, base = true }
+const css = await build({ content, css: ownCssText }); // { content, base = true, css = "" }
 ```
 
 As a UnoCSS preset: `import alecss from "alecss/preset"`.
 
+### Margins
+
+Text elements (`p`, `h1`–`h6`, `ul`, `ol`, `table`…) keep their natural margins, so plain text flows without classes
+(first and last child have none). Where you don't want them, reset that element with `my-0`, and do the same to
+anything you place inside a text block.
+
+### Vite / Astro: written for you
+
+```js
+import alecss from "alecss/vite";
+// plugins: [...]
+alecss({ content: ["src/**/*.astro"], css: "src/theme.css", out: "src/alecss.css" })
+```
+
+Add `minify: true` for production (no line breaks, no last `;`; the CLI flag is `--min`).
+
+The CSS is written when the dev server starts and again every time a page or your CSS file changes. A build writes it once.
+
+### Autocomplete in the editor
+
+ALECSS has no fixed list of classes (a family takes any number), so the editor gets one built from the real rules:
+`npx alecss catalog .vscode/alecss` writes `html-data.json` (about 4,000 classes, 33,000 with `h: f: d: sm: md: lg: xl:`)
+and `classes.css` (one empty rule per class).
+
+- VS Code, HTML and Astro: `"html.customData": [".vscode/alecss/html-data.json"]` in `.vscode/settings.json`, then reload the window.
+- "HTML CSS Support" extension: point `css.styleSheets` at `.vscode/alecss/classes.css`.
+
+The list holds the common values; any other value you type (`gp-17`, `wi-[calc(100%_-_2rem)]`) still works. Run the command
+again after changing `@theme` colours (`--color-brand` adds `bg-brand`…). Keep the folder out of Git.
+
+### Only what you use
+
+The generator reads your pages and writes only the base parts they need: no `dialog` rules without a `<dialog>`, no
+range, progress or file-input styles without those elements. The theme, the element defaults and the utilities you use
+always go out. If a part is missing because the element is created somewhere the generator does not read, name it with `--keep` (CLI) or `keep: ["input", "select"]` (Vite); `all` writes every part. Comments and indentation are removed. Your own CSS file counts as a page: an element or class you only
+style there (`dialog{…}`) keeps its base part.
+
 ### Your own look
 
-The base defines the tokens in `:root`. Override them in your stylesheet:
+Write your own CSS file. Its `@theme{}` block changes the tokens; everything else is your CSS and is written inside
+`@layer layout`, so it wins over the utilities (no need to write the layer yourself):
 
 ```css
-:root{
-  --main:light-dark(#2563eb,#60a5fa);
+@theme{
+  --main:light-dark(#2563eb,#60a5fa);   /* replaces the default --main */
   --ff-sa:"Inter",sans-serif;
+  --color-accent:light-dark(#0a7,#3dc); /* a new colour: bg-accent, co-accent, bd-accent */
 }
+
+.menu{ /* your own CSS */ }
 ```
+
+```sh
+npx alecss "src/**/*.{astro,html}" --css src/site.css -o public/site.css
+```
+
+Nothing is written twice: the token you set is the one in `:root`. And only the variables something reads are written
+(the tones, fonts and defaults your pages, the base and your CSS do not use are left out).
 
 Tones: `body text lead fore form menu main mute base line done fail warn info sand white black`.
 Fonts: `--ff-sa` (sans, the device's own by default), `--ff-mo` (mono), `--ff-se` (serif).
-
-Your own CSS goes in `@layer layout{…}` (or unlayered) and wins over the utilities.
 
 ## How names work
 
@@ -88,9 +141,12 @@ Your own CSS goes in `@layer layout{…}` (or unlayered) and wins over the utili
 | `d:` | dark theme (`.dark` on the root) |
 | `b:` `a:` | `::before`, `::after` (with `co-` and `fz-`, also the icon inside) |
 | `h:b:` `h:a:` | hover on `::before`, `::after` |
+| `!` | every declaration `!important` (`!px-8`, `md:!px-8`): the way out when unlayered CSS must be beaten |
 
 Breakpoints: `xs` 384 · `sm` 480 · `s1` 528 · `s2` 576 · `md` 720 · `m1` 768 · `m2` 912 · `lg` 960 · `xl` 1200 ·
 `2x` 1440 · `3x` 1536.
+
+Dark is not a utility per se: the colour tokens are `light-dark()`, so a page changes theme by putting `.dark` or `.light` on the root.
 
 Variants combine: `md:h:bg-main`, `d:md:ds-n`.
 
@@ -140,6 +196,9 @@ Variants combine: `md:h:bg-main`, `d:md:ds-n`.
 
 ### Spacing and size
 
+A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `gp-1` is `1px`. It is not a Tailwind step
+(`gap-4` = 1rem), so `gp-1.5` is 1.5px, not 6px. Any number works; there is no fixed scale.
+
 | Class | Property |
 |---|---|
 | `pd px py pt pr pb pl` | padding |
@@ -153,7 +212,7 @@ Variants combine: `md:h:bg-main`, `d:md:ds-n`.
 
 | Class | Property |
 |---|---|
-| `bd-{tone}` `bd-{50…950}` `bd-n` | border colour, intensity, transparent |
+| `bd-{tone}` `bd-{tone}/30` `bd-n` | border colour, with a percentage, transparent |
 | `bw-` | border width, all sides |
 | `bwx bwy bwt bwr bwb bwl` | border width of some sides |
 | `br-` | radius (`f` 100%) |
@@ -162,9 +221,11 @@ Variants combine: `md:h:bg-main`, `d:md:ds-n`.
 
 ### Colour
 
-`co-` text, `bg-` background, `bd-` border, each with a tone (`bg-main`) and an intensity that mixes it
-(`bg-main bg-300` = 35% of main). `50 100 200 300 400 500 600` mix over transparent, `700 800 900 950` over `lead`.
-`bg-n` transparent background, `bg-f` background bleeding to both edges of the window.
+`co-` text, `bg-` background, `bd-` border, each with a tone: `co-lead bg-mute bd-main` sets all three at once, each with
+its own variable. A percentage mixes the tone with transparent: `bg-main/30` is 30% of main (`h:bg-main/30` on hover).
+`bg-n` transparent background, `bd-n` transparent border, `bg-f` background bleeding to both edges of the window.
+
+Plain tones need no `color-mix`. The percentage classes share one `color-mix` per family, so a page has three at most.
 
 ### Text
 
@@ -194,6 +255,7 @@ Variants combine: `md:h:bg-main`, `d:md:ds-n`.
 | `rt-` `-rt-` | rotate in degrees |
 | `bl-` `bbl-` | blur, backdrop blur |
 | `of-` | object-fit (`n f c co sd`) |
+| `lt-` | list-style-type (`n d dc`): `lt-n` removes the bullets |
 | `of-t` `of-m` | object-position top, center |
 | `pe-n` | pointer-events none |
 | `is-i` | isolation |
@@ -211,6 +273,19 @@ An icon class sets `--svg` (for example `ph--eye` from an Iconify icon CSS); the
 | `b:icon` `a:icon` | the icon in `::before` / `::after` |
 | `icon-n` | no icon |
 | `icon-o` | the icon with its own colours |
+
+## Browsers
+
+The base uses modern CSS on purpose: `@layer`, nesting, `light-dark()`, `color-mix()`, range media queries (`width>=45rem`),
+container queries, `:has()` (two rules), `popover`, `@starting-style` and anchor positioning (`position-area`). That is the
+Baseline 2025 set: current Chrome, Edge, Safari and Firefox. Older browsers lose the theme colours and the popover position,
+not the layout. Also handled: `prefers-reduced-motion`, printing (always the light theme) and Windows high contrast
+(`forced-colors`: checked boxes and radios).
+
+## Tests
+
+`npm test`. One test keeps a snapshot of the whole base (`test/base.snapshot.css`): if you change `base.css` on purpose, run
+`UPDATE_SNAPSHOT=1 npm test` and read the diff before committing it. GitHub Actions runs the tests on Node 20 and 22.
 
 ## License
 

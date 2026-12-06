@@ -26,8 +26,6 @@ export const breakpoints = {
 // The colour tones a project defines in its theme (base.css).
 export const tones = ["body", "text", "lead", "fore", "form", "menu", "main", "mute", "base", "line", "done", "fail", "warn", "info", "sand", "white", "black"];
 
-// Intensities: how much of the tone is mixed in (bg-300 = 35% of the tone over transparent).
-const intensities = { 50: "5%", 100: "10%", 200: "20%", 300: "35%", 400: "50%", 500: "75%", 600: "100%", 700: "80%", 800: "60%", 900: "40%", 950: "20%" };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Values. A number is pixels written in rem (16 = 1rem), 1 is 1px; 50p is 50%; 1/3 a fraction; [x] any value
@@ -110,36 +108,25 @@ function sized(name, variable, property, options = {}) {
 const read = (property, variable, fallback) => ({ [property]: `var(${variable}${fallback ? `,${fallback}` : ""})` });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Colour: a tone class (bg-main) sets the colour, an intensity (bg-300) mixes it, both read through color-mix.
-function colour(prefix, property, extra = {}) {
-	const p = `--${prefix}`;
-	return reader({
-		[`${p}-solid`]: "initial",
-		[`${p}-base`]: `var(${p}-tone,var(--text))`,
-		[p]: `color-mix(in oklch,var(${p}-base) var(${p}-p, 0%),var(${p}-t, var(${p}-base)))`,
-		...extra,
-		[property]: `var(${p}-solid,var(${p}))`,
-	});
-}
-
+// Colour. A tone class (bg-main) only sets the family's variable (--bg:var(--main)) and the family reads it once:
+// background-color:var(--bg). A class with a percentage (bg-main/30) sets the tone and the percentage, and the family's
+// single color-mix turns them into the variable. So a page has at most three color-mix: one for co, one for bg, one for bd.
 const colourReaders = {
-	co: colour("co", "color"),
-	bg: colour("bg", "background-color"),
-	bd: colour("bd", "border-color", { "border-style": "var(--bd-s, solid)", "border-width": "var(--bd-w, 1px)" }),
+	co: reader({ color: "var(--co)" }),
+	bg: reader({ "background-color": "var(--bg)" }),
+	bd: reader({ "border-color": "var(--bd)", "border-style": "var(--bd-s,solid)", "border-width": "var(--bd-w,1px)" }),
 };
-// border-color reads --bd-color first, as the base controls do.
-colourReaders.bd["border-color"] = "var(--bd-color,var(--bd-solid,var(--bd)))";
 
-function colourRules(prefix) {
+const colourMix = (p) => reader({ [p]: `color-mix(in srgb,var(${p}-c) var(${p}-p),transparent)` });
+
+function colourRules(prefix, toneList) {
 	const p = `--${prefix}`;
-	const toneSolid = { co: "var(--fore)", bg: "#0000", bd: "#0000" }[prefix];
+	const tonesPattern = toneList.join("|");
 	return [
-		[new RegExp(`^${prefix}-(${tones.join("|")})$`), ([, tone]) => [colourReaders[prefix], { [`${p}-tone`]: `var(--${tone})`, [`${p}-solid`]: `var(--${tone})` }]],
-		[new RegExp(`^${prefix}-(${Object.keys(intensities).join("|")})$`), ([, level]) => [colourReaders[prefix], {
-			[`${p}-solid`]: "initial",
-			[`${p}-p`]: intensities[level],
-			[`${p}-t`]: Number(level) >= 700 ? "var(--lead)" : toneSolid,
-		}]],
+		[new RegExp(`^${prefix}-(${tonesPattern})$`), ([, tone]) => [colourReaders[prefix], { [p]: `var(--${tone})` }]],
+		[new RegExp(`^${prefix}-(${tonesPattern})/(\\d{1,3}(?:\\.\\d+)?)$`), ([, tone, percent]) => (Number(percent) > 100
+			? undefined
+			: [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: `${percent}%` }])],
 	];
 }
 
@@ -234,11 +221,6 @@ const iconBody = {
 	"align-self": "center",
 };
 
-// The pseudo-element variants also reach an icon or sprite inside the element for colour and size, so
-// b:co-main colours the ::before and the first icon alike.
-const mirrored = (matcher) => matcher.startsWith("co-") || matcher.startsWith("fz-");
-const iconChildren = (input) => `${input}>.svg,${input}>.icon,${input}>.b\\:icon,${input}>.a\\:icon`;
-
 // ---------------------------------------------------------------------------------------------------------------
 const screenEntries = Object.entries(breakpoints);
 const screenNames = screenEntries.map(([name]) => name).join("|");
@@ -266,15 +248,7 @@ function pseudoVariant(prefix, pseudo, hover) {
 		if (!hover && rest === "icon") return undefined;
 		return {
 			matcher: rest,
-			selector: (input, entries) => {
-				const target = hover ? `${input}:hover` : input;
-				if (!mirrored(rest)) return `${target}::${pseudo}`;
-				const selector = `${target}::${pseudo},${iconChildren(target)}`;
-				// h:b:co-… reads the colour of its sprite at rest too: the sprite stays in the text colour and takes
-				// the tone on hover.
-				const readsColour = entries.some(([property]) => property === "color");
-				return hover && readsColour ? `${selector},${input}>.svg:${pseudo === "before" ? "first-child" : "last-child"}` : selector;
-			},
+			selector: (input) => `${hover ? `${input}:hover` : input}::${pseudo}`,
 		};
 	};
 }
@@ -287,7 +261,7 @@ function prefixVariant(prefix, selector) {
 // The order of the rules is the order of the CSS: when two classes set the same
 // property on one box, the one further down wins (as- over ps-, lc- over ov-, ds- over gc-, the side widths over
 // bw-), and the classes that only clear a value (bg-n, bd-n) come before the colours, so a colour wins over them.
-const rules = [
+const makeRules = (toneList) => [
 	// Icons
 	["icon", iconBody],
 	[/^b:icon$/, () => ({ [symbols.selector]: (s) => `${s}::before`, content: "''", ...iconBody })],
@@ -327,6 +301,7 @@ const rules = [
 
 	// Images and media
 	keyed("of", "--of", read("object-fit", "--of"), { n: "none", f: "fill", c: "cover", co: "contain", sd: "scale-down" }),
+	keyed("lt", "--lt", read("list-style-type", "--lt"), { n: "none", d: "disc", dc: "decimal" }),
 	["of-t", { "object-position": "top" }],
 	["of-m", { "object-position": "center" }],
 	["pe-n", { "pointer-events": "none" }],
@@ -361,16 +336,16 @@ const rules = [
 	[/^sb-n$/, () => [{ "scrollbar-width": "none" }, { [symbols.selector]: (s) => `${s}::-webkit-scrollbar`, display: "none" }]],
 
 	// Colour
-	["bg-n", [colourReaders.bg, { "--bg-solid": "transparent" }]],
-	["bd-n", [colourReaders.bd, { "--bd-solid": "transparent" }]],
-	...colourRules("bg"),
-	...colourRules("bd"),
-	...colourRules("co"),
+	["bg-n", [colourReaders.bg, { "--bg": "transparent" }]],
+	["bd-n", [colourReaders.bd, { "--bd": "transparent" }]],
+	...colourRules("bg", toneList),
+	...colourRules("bd", toneList),
+	...colourRules("co", toneList),
 	// Full-bleed background: the colour reaches both edges of the window.
 	["bg-f", [colourReaders.bg, { "border-image": "conic-gradient(var(--bg) 0 0) fill 0 / 1 / 0 100vw", "background-color": "transparent" }]],
 
 	// Borders: bw- all sides, then one side at a time.
-	sized("bw", "--bd-w", colourReaders.bd),
+	sized("bw", "--bd-w", reader({ "border-style": "var(--bd-s,solid)", "border-width": "var(--bd-w)" })),
 	sized("bwx", "--bwx", read("border-inline-width", "--bwx")),
 	sized("bwy", "--bwy", read("border-block-width", "--bwy")),
 	sized("bwt", "--bwt", read("border-block-start-width", "--bwt")),
@@ -500,7 +475,20 @@ const rules = [
 	["cq", { "container-type": "inline-size" }],
 ];
 
+// !px-8: the same class, every declaration with !important (the way out when something unlayered must be beaten).
+function importantVariant(matcher) {
+	if (!matcher.startsWith("!")) return undefined;
+	return {
+		matcher: matcher.slice(1),
+		body: (body) => {
+			for (const entry of body) if (typeof entry[1] === "string" && !entry[1].endsWith("!important")) entry[1] += " !important";
+			return body;
+		},
+	};
+}
+
 const variants = [
+	importantVariant,
 	pseudoVariant("h:b:", "before", true),
 	pseudoVariant("h:a:", "after", true),
 	prefixVariant("h:", (input) => `${input}:hover`),
@@ -511,10 +499,11 @@ const variants = [
 	screenVariant,
 ];
 
-export default function alecss() {
+// extraTones: colours a project adds in its @theme (--color-brand makes bg-brand, co-brand and bd-brand).
+export default function alecss({ extraTones = [] } = {}) {
 	return {
 		name: "alecss",
-		rules,
+		rules: makeRules([...tones, ...extraTones]),
 		variants,
 	};
 }
