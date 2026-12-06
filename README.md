@@ -1,6 +1,7 @@
 # ALECSS
 
-Utility classes made by a designer. Short names, one CSS variable per class, and only the CSS your pages use.
+Utility classes made by a designer. You style a page by writing short class names in the HTML; ALECSS reads your pages
+and writes a CSS file with **only** the classes you used.
 
 ```html
 <article class="ds-f fl-c gp-16 pd-24 br-16 bg-mute md:fl-r md:gp-24">
@@ -8,6 +9,22 @@ Utility classes made by a designer. Short names, one CSS variable per class, and
   <p class="fz-14 lc-2">Text that stops after two lines…</p>
 </article>
 ```
+
+What those classes mean, read from left to right:
+
+| Class | In plain words | CSS it stands for |
+|---|---|---|
+| `ds-f` | display: flex | `display:flex` |
+| `fl-c` | flex direction: column | `flex-direction:column` |
+| `gp-16` | gap of 16 pixels | `gap:1rem` |
+| `pd-24` | padding of 24 pixels | `padding:1.5rem` |
+| `br-16` | rounded corners, 16 pixels | `border-radius:1rem` |
+| `bg-mute` | background in the "mute" colour (a soft grey) | `background-color:var(--mute)` |
+| `md:fl-r` | from tablet width up: flex direction row | inside `@media (width>=45rem)` |
+| `fz-20` | font size 20 pixels (with its line height) | `font-size:1.25rem` |
+| `fw-sb` | font weight semibold | `font-weight:600` |
+| `co-lead` | text colour "lead" (the strongest text colour) | `color:var(--lead)` |
+| `lc-2` | cut the text after 2 lines | `-webkit-line-clamp:2` |
 
 ## Why it is light
 
@@ -31,17 +48,19 @@ npm install @alexkaguiar/alecss        # or: bun add @alexkaguiar/alecss
 
 ## Use
 
-The command is still `alecss` (after installing, `npx alecss …` finds it). From the terminal, read your pages and write one stylesheet (theme, base and the utilities you use):
+The command is `alecss`. After installing, `npx alecss …` finds it. It reads your pages and writes one stylesheet
+(theme, base styles and the classes you use).
 
-```sh
-npx alecss "src/**/*.{astro,html}" -o public/site.css
-npx alecss "src/**/*.{astro,html}" -o public/site.css --watch
-npx alecss init src/site.css   # a starter file with every token
-npx alecss "src/**/*.html" -o public/utilities.css --no-base
-npx alecss "src/**/*.{astro,html}" --css src/site.css -o public/site.css
-npx alecss "src/**/*.html" -o public/site.css --keep input,select   # force base parts no page seems to use
-npx alecss catalog .vscode/alecss   # the class list for editor autocomplete (see below)
-```
+| What you want | Command |
+|---|---|
+| Write the CSS once | `npx alecss "src/**/*.{astro,html}" -o public/site.css` |
+| Write it again every time a page changes | add `--watch` |
+| Use your own CSS file (colours, fonts, extra CSS) | add `--css src/site.css` |
+| Start a CSS file with every colour and font to change | `npx alecss init src/site.css` |
+| Only the classes, without the theme and base styles | add `--no-base` |
+| Smaller file (no line breaks) | add `--min` |
+| Force base parts that no page seems to use | add `--keep input,select` (or `--keep all`) |
+| Write the class list for editor autocomplete | `npx alecss catalog .vscode/alecss` |
 
 If a class looks like ALECSS (a known family, like `gp-` or `my-`) but no rule turns it into CSS, the generator prints it:
 `[alecss] 1 class(es) look like ALECSS but match no rule (typo?): my-o`. Only `class=""` and `class:list={}` are checked.
@@ -116,17 +135,66 @@ npx alecss "src/**/*.{astro,html}" --css src/site.css -o public/site.css
 Nothing is written twice: the token you set is the one in `:root`. And only the variables something reads are written
 (the tones, fonts and defaults your pages, the base and your CSS do not use are left out).
 
-Tones: `body text lead fore form menu main mute base line done fail warn info sand white black`.
-Fonts: `--ff-sa` (sans, the device's own by default), `--ff-mo` (mono), `--ff-se` (serif).
+### The colours (tones)
+
+Every colour has a short name. Each one has a light and a dark value, and the page picks the right one by itself.
+
+| Tone | What it is for |
+|---|---|
+| `body` | page background |
+| `text` | normal text |
+| `lead` | strong text: titles, important words |
+| `fore` | text on top of `main` (for example a button label) |
+| `form` | background of inputs and selects |
+| `menu` | background of menus and popovers |
+| `mute` | soft grey background (cards, blocks) |
+| `base` | a little stronger grey than `mute` |
+| `line` | thin borders and dividers |
+| `main` | the brand colour: links, buttons, highlights |
+| `done` | success (green) |
+| `fail` | error (red) |
+| `warn` | warning (yellow) |
+| `info` | information (blue-green) |
+| `sand` | warm accent (brown / orange) |
+| `white` `black` | pure white and black, the same in light and dark |
+
+### The fonts
+
+| Token | Default |
+|---|---|
+| `--ff-sa` | sans-serif, the device's own font |
+| `--ff-mo` | monospace |
+| `--ff-se` | serif |
+
+Use them with the classes `ff-sa`, `ff-mo`, `ff-se`.
 
 ## How names work
 
-- **The family is two letters**: `bg`, `ds`, `fl`, `gc`, `mt`…
-- **A third letter only means a side** (`t r b l x y`) or min/max: `int-0`, `bwb-1`, `maxw-640`.
-- **When properties share a family, the value says which**: `fl-c` direction, `fl-w` wrap, `fl-1` flex.
-- **Values**: a number is pixels written in rem (`16` → `1rem`, `1` → `1px`), `50p` is 50%, `1/3` a fraction,
-  `f` 100%, `a` auto, `n` none, `[any_value]` anything (an underscore is a space). A leading `-` is negative: `-mt-16`.
-- **Sides are logical**: `l` is the start and `r` the end, so right-to-left pages turn by themselves.
+A class has the shape `family-value`: the first part says **what** changes, the second says **how much**.
+
+| Part | Rule | Examples |
+|---|---|---|
+| The family | always two letters | `bg` background, `ds` display, `fl` flex, `gc` grid columns, `mt` margin top |
+| A third letter | only means a side (`t` top, `r` right, `b` bottom, `l` left, `x` left and right, `y` top and bottom) or min / max | `int-0` top inset, `bwb-1` bottom border width, `maxw-640` max width |
+| One family, several jobs | the value says which job | `fl-c` direction, `fl-w` wrap, `fl-1` flex amount |
+| Sides are logical | `l` is the start and `r` the end, so right-to-left pages turn by themselves | `ml-8` is the margin at the start |
+
+### What a value means
+
+| You write | You get | Example |
+|---|---|---|
+| a number | pixels, written in rem (16 pixels = `1rem`) | `gp-16` → `1rem`, `gp-24` → `1.5rem` |
+| `1` | exactly 1 pixel | `bw-1` → `1px` |
+| a number and `p` | a percentage | `wi-50p` → `50%` |
+| a fraction | a fraction of the parent | `wi-1/3` → `33.333333%` |
+| `f` | 100% (full) | `wi-f` → `100%` |
+| `a` | auto | `mt-a` → `auto` |
+| `n` | none | `ds-n` → `display:none` |
+| `[anything]` | any CSS value (use `_` for a space) | `wi-[calc(100%_-_2rem)]` |
+| a leading `-` | a negative value | `-mt-16` → `-1rem` |
+
+A number is **pixels written in rem**. It is not a Tailwind step (`gap-4` = 1rem there), so `gp-1.5` is 1.5 pixels, not 6.
+Any number works; there is no fixed scale.
 
 ## Variants
 
@@ -143,12 +211,36 @@ Fonts: `--ff-sa` (sans, the device's own by default), `--ff-mo` (mono), `--ff-se
 | `h:b:` `h:a:` | hover on `::before`, `::after` |
 | `!` | every declaration `!important` (`!px-8`, `md:!px-8`): the way out when unlayered CSS must be beaten |
 
-Breakpoints: `xs` 384 · `sm` 480 · `s1` 528 · `s2` 576 · `md` 720 · `m1` 768 · `m2` 912 · `lg` 960 · `xl` 1200 ·
-`2x` 1440 · `3x` 1536.
+### Breakpoints
 
-Dark is not a utility per se: the colour tokens are `light-dark()`, so a page changes theme by putting `.dark` or `.light` on the root.
+| Name | From |
+|---|---|
+| `xs` | 384px |
+| `sm` | 480px |
+| `s1` | 528px |
+| `s2` | 576px |
+| `md` | 720px |
+| `m1` | 768px |
+| `m2` | 912px |
+| `lg` | 960px |
+| `xl` | 1200px |
+| `2x` | 1440px |
+| `3x` | 1536px |
 
-Variants combine: `md:h:bg-main`, `d:md:ds-n`.
+### Combining variants
+
+| You write | It applies |
+|---|---|
+| `md:gp-24` | gap of 24px from 720px up |
+| `-md:ds-n` | hidden below 720px |
+| `md:h:bg-main` | main background on hover, from 720px up |
+| `d:md:ds-n` | hidden in the dark theme, from 720px up |
+
+### Dark theme
+
+There is no "dark" class per colour. The colours are `light-dark()` values, so the page changes theme by itself when you
+put `.dark` or `.light` on the root element (`<html class="dark">`). Use the `d:` variant only for something that must
+differ beyond colour.
 
 ## Classes
 
@@ -190,9 +282,26 @@ Variants combine: `md:h:bg-main`, `d:md:ds-n`.
 
 ### Alignment
 
-`jc` justify-content · `ji` justify-items · `js` justify-self · `ai` align-items · `ac` align-content · `as` align-self ·
-`pi` place-items · `pc` place-content · `ps` place-self. Values: `s` start, `e` end, `c` center, `st` stretch,
-`b` baseline (`ai as`), `sb` space-between (`jc`).
+| Class | Property |
+|---|---|
+| `jc-` | justify-content |
+| `ji-` | justify-items |
+| `js-` | justify-self |
+| `ai-` | align-items |
+| `ac-` | align-content |
+| `as-` | align-self |
+| `pi- pc- ps-` | place-items, place-content, place-self |
+
+| Value | Means | Works with |
+|---|---|---|
+| `s` | start | all |
+| `e` | end | all |
+| `c` | center | all |
+| `st` | stretch | `ai as pi pc ps ji js ac` |
+| `b` | baseline | `ai as` |
+| `sb` | space-between | `jc` |
+
+Example: `ds-f jc-sb ai-c` is a row with the items spread out and centred vertically.
 
 ### Spacing and size
 
@@ -221,11 +330,21 @@ A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `
 
 ### Colour
 
-`co-` text, `bg-` background, `bd-` border, each with a tone: `co-lead bg-mute bd-main` sets all three at once, each with
-its own variable. A percentage mixes the tone with transparent: `bg-main/30` is 30% of main (`h:bg-main/30` on hover).
-`bg-n` transparent background, `bd-n` transparent border, `bg-f` background bleeding to both edges of the window.
+Three families paint with a tone (see the table of colours above): `co-` the text, `bg-` the background, `bd-` the border.
 
-Plain tones need no `color-mix`. The percentage classes share one `color-mix` per family, so a page has three at most.
+| You write | You get |
+|---|---|
+| `co-lead` | text in the `lead` colour |
+| `bg-mute` | `mute` background |
+| `bd-main` | border in the `main` colour (1px solid; change the width with `bw-`) |
+| `bg-main/30` | `main` mixed with transparent, 30% of it. Any number from 0 to 100 |
+| `h:bg-main/30` | the same, only on hover |
+| `bg-n` | transparent background |
+| `bd-n` | transparent border |
+| `bg-f` | the background reaches both edges of the window, even inside a narrow box (a full-width band) |
+
+You can write the three on one element (`co-lead bg-mute bd-main`): each one has its own variable, so they never fight.
+The percentage classes share one `color-mix` per family, so a page has three of them at most.
 
 ### Text
 
