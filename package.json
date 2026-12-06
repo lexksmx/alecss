@@ -1,5 +1,5 @@
 {
-  "name": "alecss",
+  "name": "@alexkaguiar/alecss",
   "version": "0.2.0",
   "description": "Utility classes made by a designer: short names, one CSS variable per class, only the CSS you use.",
   "type": "module",

@@ -1,5 +1,5 @@
 // Vite / Astro plugin: writes the CSS when the server starts and again each time a page or your CSS file changes.
-//   import alecss from "alecss/vite";
+//   import alecss from "@alexkaguiar/alecss/vite";
 //   plugins: [alecss({ content: ["src/**/*.astro"], css: "src/theme.css", out: "src/alecss.css" })]
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -7,7 +7,7 @@ import path from "node:path";
 import { build, readContent, themeTones, unknownClasses } from "./index.js";
 
 export default function alecssVite({ content, css, out, base = true, minify = false, keep = [] } = {}) {
-	if (!content?.length || !out) throw new Error("alecss/vite needs content (globs) and out (the CSS file to write)");
+	if (!content?.length || !out) throw new Error("@alexkaguiar/alecss/vite needs content (globs) and out (the CSS file to write)");
 	const globs = [content].flat();
 	const target = path.resolve(out);
 	const own = css && path.resolve(css);

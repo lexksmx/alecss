@@ -26,12 +26,12 @@ as `deco-line` never picks up a utility by accident.
 ## Install
 
 ```sh
-npm install alecss        # or: bun add alecss
+npm install @alexkaguiar/alecss        # or: bun add @alexkaguiar/alecss
 ```
 
 ## Use
 
-From the terminal, read your pages and write one stylesheet (theme, base and the utilities you use):
+The command is still `alecss` (after installing, `npx alecss …` finds it). From the terminal, read your pages and write one stylesheet (theme, base and the utilities you use):
 
 ```sh
 npx alecss "src/**/*.{astro,html}" -o public/site.css
@@ -49,13 +49,13 @@ If a class looks like ALECSS (a known family, like `gp-` or `my-`) but no rule t
 From code:
 
 ```js
-import { build, readContent } from "alecss";
+import { build, readContent } from "@alexkaguiar/alecss";
 
 const { content } = await readContent(["src/**/*.astro"]);
 const css = await build({ content, css: ownCssText }); // { content, base = true, css = "" }
 ```
 
-As a UnoCSS preset: `import alecss from "alecss/preset"`.
+As a UnoCSS preset: `import alecss from "@alexkaguiar/alecss/preset"`.
 
 ### Margins
 
@@ -66,7 +66,7 @@ anything you place inside a text block.
 ### Vite / Astro: written for you
 
 ```js
-import alecss from "alecss/vite";
+import alecss from "@alexkaguiar/alecss/vite";
 // plugins: [...]
 alecss({ content: ["src/**/*.astro"], css: "src/theme.css", out: "src/alecss.css" })
 ```
