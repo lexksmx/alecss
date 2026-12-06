@@ -18,7 +18,7 @@
     "./base.css": "./src/base.css"
   },
   "bin": {
-    "alecss": "./bin/alecss.js"
+    "alecss": "bin/alecss.js"
   },
   "files": ["src", "bin"],
   "scripts": {
