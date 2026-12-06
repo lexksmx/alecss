@@ -1,0 +1,35 @@
+{
+  "name": "alecss",
+  "version": "0.1.0",
+  "description": "Utility classes made by a designer: short names, one CSS variable per class, only the CSS you use.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Alexk Aguiar",
+  "homepage": "https://github.com/lexksmx/alecss",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lexksmx/alecss.git"
+  },
+  "keywords": ["css", "utility", "framework", "unocss", "design"],
+  "exports": {
+    ".": "./src/index.js",
+    "./preset": "./src/preset.js",
+    "./base.css": "./src/base.css"
+  },
+  "bin": {
+    "alecss": "./bin/alecss.js"
+  },
+  "files": ["src", "bin"],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node bin/alecss.js \"demo/**/*.html\" -o demo/alecss.css"
+  },
+  "dependencies": {
+    "@unocss/core": "^66.10.5",
+    "chokidar": "^5.0.0",
+    "fast-glob": "^3.3.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

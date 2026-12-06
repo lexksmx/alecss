@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" class="light">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>ALECSS demo</title>
+	<link rel="stylesheet" href="alecss.css">
+	<style>
+		@layer layout{
+			.swatch{width:3rem;height:3rem}
+		}
+	</style>
+</head>
+<body>
+	<header class="po-st int-0 zi-10 bg-body bwb-1 bw-0 bd-line">
+		<div class="container ds-f ai-c jc-sb gp-16 py-16">
+			<span class="fz-20 fw-sb co-lead">alecss</span>
+			<nav class="ds-n md:ds-f gp-24 fz-14">
+				<a class="co-text h:co-main fw-m" href="#cards">Cards</a>
+				<a class="co-text h:co-main fw-m" href="#colour">Colour</a>
+				<a class="co-text h:co-main fw-m" href="#grid">Grid</a>
+			</nav>
+			<button class="button bg-main co-fore bd-main br-50" type="button" data-theme-toggle>Dark / light</button>
+		</div>
+	</header>
+
+	<main class="container ds-f fl-c gp-48 py-32">
+		<section class="ds-f fl-c gp-16 md:fl-r md:ai-c md:gp-48">
+			<div class="ds-f fl-c gp-12 fl-1">
+				<h1 class="tw-b">Utility classes made by a designer</h1>
+				<p class="fz-18 tw-p maxw-560">Short names, one variable per class, only the CSS this page uses.</p>
+				<div class="ds-f fl-w gp-8">
+					<a class="button bg-main co-fore bd-main" href="#cards">See the cards</a>
+					<a class="button" href="#grid">Grid</a>
+				</div>
+			</div>
+			<div class="ga-1 ds-g fl-1 br-24 ov-h ar-16/9 bg-main bg-200">
+				<span class="ga-1 ps-c fz-48 fw-sb co-main">alecss</span>
+			</div>
+		</section>
+
+		<section id="cards" class="ds-f fl-c gp-16">
+			<h2 class="fz-24">Cards</h2>
+			<div class="gc-1 sm:gc-2 lg:gc-4 gp-16">
+				<article class="ds-f fl-c gp-8 pd-16 br-16 bg-mute">
+					<span class="fz-12 fw-sb tt-u ls-2 co-main">New</span>
+					<h3 class="fz-18 fw-sb co-lead lc-2">A card with a long title that stops after two lines of text</h3>
+					<p class="fz-14 lc-3">Cards stack on phones, two from 480px, four from 960px.</p>
+				</article>
+				<article class="ds-f fl-c gp-8 pd-16 br-16 bw-1 bd-line">
+					<span class="fz-12 fw-sb tt-u ls-2 co-info">Border</span>
+					<h3 class="fz-18 fw-sb co-lead">bw-1 bd-line</h3>
+					<p class="fz-14">A border in the line tone.</p>
+				</article>
+				<article class="ds-f fl-c gp-8 pd-16 br-16 bg-main co-fore">
+					<span class="fz-12 fw-sb tt-u ls-2">Solid</span>
+					<h3 class="fz-18 fw-sb co-fore">bg-main co-fore</h3>
+					<p class="fz-14 op-8">A solid tone with text on top.</p>
+				</article>
+				<article class="ds-f fl-c gp-8 pd-16 br-16 bg-info bg-100 h:bg-200">
+					<span class="fz-12 fw-sb tt-u ls-2 co-info">Hover me</span>
+					<h3 class="fz-18 fw-sb co-lead">bg-info bg-100</h3>
+					<p class="fz-14">10% of the tone, 20% on hover.</p>
+				</article>
+			</div>
+		</section>
+
+		<section id="colour" class="ds-f fl-c gp-16">
+			<h2 class="fz-24">Colour</h2>
+			<div class="ds-f fl-w gp-8">
+				<span class="swatch br-12 bg-main"></span>
+				<span class="swatch br-12 bg-info"></span>
+				<span class="swatch br-12 bg-done"></span>
+				<span class="swatch br-12 bg-warn"></span>
+				<span class="swatch br-12 bg-fail"></span>
+				<span class="swatch br-12 bg-lead"></span>
+				<span class="swatch br-12 bg-main bg-300"></span>
+				<span class="swatch br-12 bg-main bg-800"></span>
+			</div>
+		</section>
+
+		<section id="grid" class="cq ds-f fl-c gp-16">
+			<h2 class="fz-24">Grid and containers</h2>
+			<div class="gc-1 @md:gc-1fr-300 gp-16">
+				<div class="pd-24 br-16 bg-mute minh-160">Main column: <code>@md:gc-1fr-300</code> uses the width of this section, not of the screen.</div>
+				<aside class="pd-24 br-16 bw-1 bd-line">Side</aside>
+			</div>
+			<div class="ds-f gp-8 ox-a sn-x sb-n -mx-16 px-16">
+				<div class="fl-ns wi-240 he-120 br-16 bg-main bg-100"></div>
+				<div class="fl-ns wi-240 he-120 br-16 bg-main bg-200"></div>
+				<div class="fl-ns wi-240 he-120 br-16 bg-main bg-300"></div>
+				<div class="fl-ns wi-240 he-120 br-16 bg-main bg-400"></div>
+				<div class="fl-ns wi-240 he-120 br-16 bg-main bg-500"></div>
+				<div class="fl-ns wi-240 he-120 br-16 bg-main"></div>
+			</div>
+		</section>
+	</main>
+
+	<script>
+		document.addEventListener("click", (event) => {
+			if (!event.target.closest("[data-theme-toggle]")) return;
+			const root = document.documentElement;
+			const dark = !root.classList.contains("dark");
+			root.classList.toggle("dark", dark);
+			root.classList.toggle("light", !dark);
+		});
+	</script>
+</body>
+</html>
