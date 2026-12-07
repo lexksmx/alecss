@@ -58,10 +58,13 @@ function fraction(token) {
 	return `${Number(((top / bottom) * 100).toFixed(6))}%`;
 }
 
+// br-f: a pill, not 100%, which on a box that is wider than tall draws an ellipse.
+const pill = "calc(infinity * 1px)";
+
 function size(token, { auto = false, full = false, fit = false, fractions = false } = {}) {
 	return free(token)
 		?? (auto && token === "a" ? "auto" : undefined)
-		?? (full && token === "f" ? "100%" : undefined)
+		?? (full && token === "f" ? (full === true ? "100%" : full) : undefined)
 		?? (fit && token === "fc" ? "fit-content" : undefined)
 		?? (token === "px" ? "1px" : undefined)
 		?? (fractions ? fraction(token) : undefined)
@@ -117,7 +120,23 @@ const colourReaders = {
 	bd: reader({ "border-color": "var(--bd)", "border-style": "var(--bd-s,solid)", "border-width": "var(--bd-w,1px)" }),
 };
 
-const colourMix = (p) => reader({ [p]: `color-mix(in srgb,var(${p}-c) var(${p}-p),transparent)` });
+// The one color-mix of a family: the tone (-c) in a percentage (-p), the rest is -m: transparent (bg-main/30), white or black (bg-main-30).
+const colourMix = (p) => reader({ [p]: `color-mix(in oklab,var(${p}-c) var(${p}-p),var(${p}-m))` });
+
+// bg-main-30: the number is read literally. Below 50 it is the % of the tone over white (bg-main-5: 5% tone, 95% white),
+// 50 is the tone itself, above 50 the number minus 50 is the % of black (bg-main-60: 10% black, a hover).
+// In dark mode the two swap (light-dark), so a higher number always moves away from the page: darker in light, lighter in dark,
+// and a low number is a soft tint of the page in both.
+function shade(number) {
+	const n = Number(number);
+	if (n > 100) return undefined;
+	const below = n < 50;
+	const percent = below ? n : n === 50 ? 100 : 100 - (n - 50);
+	return {
+		percent: `${Math.round(percent * 100) / 100}%`,
+		mix: below ? "light-dark(var(--white),var(--black))" : "light-dark(var(--black),var(--white))",
+	};
+}
 
 function colourRules(prefix, toneList) {
 	const p = `--${prefix}`;
@@ -126,7 +145,11 @@ function colourRules(prefix, toneList) {
 		[new RegExp(`^${prefix}-(${tonesPattern})$`), ([, tone]) => [colourReaders[prefix], { [p]: `var(--${tone})` }]],
 		[new RegExp(`^${prefix}-(${tonesPattern})/(\\d{1,3}(?:\\.\\d+)?)$`), ([, tone, percent]) => (Number(percent) > 100
 			? undefined
-			: [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: `${percent}%` }])],
+			: [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: `${percent}%`, [`${p}-m`]: "transparent" }])],
+		[new RegExp(`^${prefix}-(${tonesPattern})-(\\d{1,3}(?:\\.\\d+)?)$`), ([, tone, number]) => {
+			const mixed = shade(number);
+			return mixed && [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: mixed.percent, [`${p}-m`]: mixed.mix }];
+		}],
 	];
 }
 
@@ -221,6 +244,12 @@ const iconBody = {
 	"align-self": "center",
 };
 
+// In a pseudo element the body stays identical to .icon's, so the three are written once; content goes apart.
+const pseudoIcon = (pseudo) => {
+	const selector = (s) => `${s}::${pseudo}`;
+	return [{ [symbols.selector]: selector, ...iconBody }, { [symbols.selector]: selector, content: "''" }];
+};
+
 // ---------------------------------------------------------------------------------------------------------------
 const screenEntries = Object.entries(breakpoints);
 const screenNames = screenEntries.map(([name]) => name).join("|");
@@ -236,9 +265,14 @@ function screenVariant(matcher) {
 	const order = (container ? 300 : 100) + (below ? 100 + (screenEntries.length - index) : index);
 	return {
 		matcher: rest,
-		parent: [`${rule} (width${below ? "<" : ">="}${width})`, order],
+		handle: (input, next) => next(within(input, `${rule} (width${below ? "<" : ">="}${width})`, order)),
 	};
 }
+
+// A variant's condition is added to the ones the class already has (md:h: keeps both), instead of replacing them.
+const within = (input, rule, order) => ({ ...input, parent: [input.parent, rule].filter(Boolean).join(" $$ "), parentOrder: order ?? input.parentOrder });
+// Hover only where there is a mouse: on touch screens a tapped box would stay hovered.
+const hovered = (input, pseudo) => within({ ...input, selector: `${input.selector}:hover${pseudo ? `::${pseudo}` : ""}` }, "@media (hover:hover)", input.parentOrder ?? 90);
 
 function pseudoVariant(prefix, pseudo, hover) {
 	return (matcher) => {
@@ -248,13 +282,48 @@ function pseudoVariant(prefix, pseudo, hover) {
 		if (!hover && rest === "icon") return undefined;
 		return {
 			matcher: rest,
-			selector: (input) => `${hover ? `${input}:hover` : input}::${pseudo}`,
+			...(hover ? { handle: (input, next) => next(hovered(input, pseudo)) } : { selector: (input) => `${input}::${pseudo}` }),
+			// A pseudo-element only exists with content: every class under b: / a: brings it, so none is needed for it.
+			body: (body) => {
+				// Only the entry that reads a real property: the one that holds only variables (--po:absolute) needs none.
+				const reads = body.some(([property]) => !property.startsWith("--"));
+				if (reads && !body.some(([property]) => property === "content")) body.push(["content", "''"]);
+				return body;
+			},
 		};
 	};
 }
 
 function prefixVariant(prefix, selector) {
 	return (matcher) => (matcher.startsWith(prefix) ? { matcher: matcher.slice(prefix.length), selector } : undefined);
+}
+
+// 150 → .15s
+const seconds = (ms) => compact(`${Number(ms) / 1000}s`);
+// an-: spin, pulse, bounce, fade-in, slide-up → duration, timing, repetitions. Their @keyframes are in base.css.
+const animations = { sp: ["1s", "linear", "infinite"], pu: ["2s", "ease-in-out", "infinite"], bo: ["1s", "ease-in-out", "infinite"], fi: [".3s", "ease-out", "1"], su: [".3s", "ease-out", "1"] };
+
+// State variants: the abbreviation of the CSS pseudo-class.
+export const states = {
+	ac: ":active",
+	di: ":disabled",
+	ch: ":checked",
+	iv: ":is(:user-invalid,[aria-invalid=true])",
+	op: ":is([open],:popover-open,:open)",
+	fw: ":focus-within",
+	fc: ":first-child",
+	lc: ":last-child",
+	od: ":nth-child(odd)",
+	ev: ":nth-child(even)",
+};
+
+// A state belongs to the box: it goes before ::before / ::after (ch:a: and a:ch: are the same).
+const onBox = (condition) => (input) => (input.includes("::") ? input.replace("::", `${condition}::`) : `${input}${condition}`);
+
+// [aria-selected]:bg-main — the attribute written as in CSS.
+function attributeVariant(matcher) {
+	const match = matcher.match(/^\[([a-z][a-z-]*(?:=[\w-]+)?)\]:(.+)$/);
+	return match ? { matcher: match[2], selector: onBox(`[${match[1]}]`) } : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -264,8 +333,8 @@ function prefixVariant(prefix, selector) {
 const makeRules = (toneList) => [
 	// Icons
 	["icon", iconBody],
-	[/^b:icon$/, () => ({ [symbols.selector]: (s) => `${s}::before`, content: "''", ...iconBody })],
-	[/^a:icon$/, () => ({ [symbols.selector]: (s) => `${s}::after`, content: "''", ...iconBody })],
+	[/^b:icon$/, () => pseudoIcon("before")],
+	[/^a:icon$/, () => pseudoIcon("after")],
 	[/^icon-o$/, () => ({
 		[symbols.selector]: (s) => `${s}:not(.b\\:icon,.a\\:icon),${s}::before,${s}::after`,
 		background: "var(--svg) no-repeat center / 1em 1em",
@@ -296,7 +365,7 @@ const makeRules = (toneList) => [
 	// Flex: everything flex is fl- and the value says which property (the direction is further down).
 	family(/^fl-(\d+|a|n|i|\[.+\])$/, read("flex", "--fl"), ([, token]) => ({ "--fl": free(token) ?? { a: "auto", n: "none", i: "initial" }[token] ?? token })),
 	family(/^fl-(g|ng)$/, read("flex-grow", "--flg"), ([, token]) => ({ "--flg": token === "g" ? "1" : "0" })),
-	family(/^fl-(w|nw|wr)$/, read("flex-wrap", "--flw"), ([, token]) => ({ "--flw": { w: "wrap", nw: "nowrap", wr: "wrap-reverse" }[token] })),
+	family(/^fl-(w|nw|wr)$/, { display: "flex", ...read("flex-wrap", "--flw") }, ([, token]) => ({ "--flw": { w: "wrap", nw: "nowrap", wr: "wrap-reverse" }[token] })),
 	family(/^fl-(s|ns)$/, read("flex-shrink", "--fls"), ([, token]) => ({ "--fls": token === "s" ? "1" : "0" })),
 
 	// Images and media
@@ -331,8 +400,8 @@ const makeRules = (toneList) => [
 	keyed("ov", "--ov", read("overflow", "--ov"), overflow),
 	keyed("ox", "--ox", read("overflow-x", "--ox"), overflow),
 	keyed("oy", "--oy", read("overflow-y", "--oy"), overflow),
-	["sn-x", { "scroll-snap-type": "x mandatory", "scroll-behavior": "smooth", "scroll-snap-align": "start" }],
-	["sn-y", { "scroll-snap-type": "y mandatory", "scroll-behavior": "smooth", "scroll-snap-align": "start" }],
+	[/^sn-x$/, () => [{ "scroll-snap-type": "x mandatory", "scroll-behavior": "smooth" }, { [symbols.selector]: (s) => `${s}>*`, "scroll-snap-align": "start" }]],
+	[/^sn-y$/, () => [{ "scroll-snap-type": "y mandatory", "scroll-behavior": "smooth" }, { [symbols.selector]: (s) => `${s}>*`, "scroll-snap-align": "start" }]],
 	[/^sb-n$/, () => [{ "scrollbar-width": "none" }, { [symbols.selector]: (s) => `${s}::-webkit-scrollbar`, display: "none" }]],
 
 	// Colour
@@ -352,7 +421,6 @@ const makeRules = (toneList) => [
 	sized("bwr", "--bwr", read("border-inline-end-width", "--bwr")),
 	sized("bwb", "--bwb", read("border-block-end-width", "--bwb")),
 	sized("bwl", "--bwl", read("border-inline-start-width", "--bwl")),
-	[/^bx-n$/, () => ({ [symbols.selector]: (s) => `${s}:not(:hover)`, "box-shadow": "none" })],
 	["ff-sa", { "font-family": "var(--ff-sa)" }],
 	["ff-mo", { "font-family": "var(--ff-mo)" }],
 	["ff-se", { "font-family": "var(--ff-se)" }],
@@ -389,15 +457,15 @@ const makeRules = (toneList) => [
 	sized("gy", "--gy", read("row-gap", "--gy")),
 
 	// Radius: all corners, two corners of a side, one corner.
-	sized("br", "--br", read("border-radius", "--br"), { full: true }),
-	sized("brt", "--brt", { "border-start-start-radius": "var(--brt)", "border-start-end-radius": "var(--brt)" }, { full: true }),
-	sized("brr", "--brr", { "border-start-end-radius": "var(--brr)", "border-end-end-radius": "var(--brr)" }, { full: true }),
-	sized("brb", "--brb", { "border-end-start-radius": "var(--brb)", "border-end-end-radius": "var(--brb)" }, { full: true }),
-	sized("brl", "--brl", { "border-start-start-radius": "var(--brl)", "border-end-start-radius": "var(--brl)" }, { full: true }),
-	sized("brtl", "--brtl", read("border-start-start-radius", "--brtl"), { full: true }),
-	sized("brtr", "--brtr", read("border-start-end-radius", "--brtr"), { full: true }),
-	sized("brbl", "--brbl", read("border-end-start-radius", "--brbl"), { full: true }),
-	sized("brbr", "--brbr", read("border-end-end-radius", "--brbr"), { full: true }),
+	sized("br", "--br", read("border-radius", "--br"), { full: pill }),
+	sized("brt", "--brt", { "border-start-start-radius": "var(--brt)", "border-start-end-radius": "var(--brt)" }, { full: pill }),
+	sized("brr", "--brr", { "border-start-end-radius": "var(--brr)", "border-end-end-radius": "var(--brr)" }, { full: pill }),
+	sized("brb", "--brb", { "border-end-start-radius": "var(--brb)", "border-end-end-radius": "var(--brb)" }, { full: pill }),
+	sized("brl", "--brl", { "border-start-start-radius": "var(--brl)", "border-end-start-radius": "var(--brl)" }, { full: pill }),
+	sized("brtl", "--brtl", read("border-start-start-radius", "--brtl"), { full: pill }),
+	sized("brtr", "--brtr", read("border-start-end-radius", "--brtr"), { full: pill }),
+	sized("brbl", "--brbl", read("border-end-start-radius", "--brbl"), { full: pill }),
+	sized("brbr", "--brbr", read("border-end-end-radius", "--brbr"), { full: pill }),
 
 	// Text: fz- first, so lh- and ls- on the same box win over the line height and spacing it brings.
 	family(/^fz-(.+)$/, { "font-size": "var(--fz,1rem)", "line-height": "var(--lh,1.5rem)", "letter-spacing": "var(--ls,0)" }, ([, token]) => fontSize(token)),
@@ -421,6 +489,8 @@ const makeRules = (toneList) => [
 		const value = tracks(token);
 		return value && { "--gc": value };
 	}),
+	// Flex: a direction or a wrap makes the box a flex box; ds- written on the same box wins (as with gc-), so it goes above ds-.
+	family(/^fl-(r|c|rr|cr)$/, { display: "flex", ...read("flex-direction", "--fld") }, ([, token]) => ({ "--fld": { r: "row", c: "column", rr: "row-reverse", cr: "column-reverse" }[token] })),
 	keyed("ds", "--ds", read("display", "--ds"), { n: "none", b: "block", i: "inline", f: "flex", if: "inline-flex", g: "grid", ig: "inline-grid" }),
 	family(/^ga-(.+)$/, read("grid-area", "--ga"), ([, token]) => {
 		const value = /^\d+$/.test(token) ? `${token} / ${token}` : free(token);
@@ -442,7 +512,6 @@ const makeRules = (toneList) => [
 		const value = gridLine(token);
 		return value && { "--rw": value };
 	}),
-	family(/^fl-(r|c|rr|cr)$/, read("flex-direction", "--fld"), ([, token]) => ({ "--fld": { r: "row", c: "column", rr: "row-reverse", cr: "column-reverse" }[token] })),
 
 	// Alignment: the initials of the property (justify-content = jc).
 	keyed("jc", "--jc", read("justify-content", "--jc"), { s: "start", e: "end", c: "center", sb: "space-between" }),
@@ -468,6 +537,35 @@ const makeRules = (toneList) => [
 		const value = size(token);
 		return value && { "--bbl": value };
 	}),
+	// box-shadow: the size writes the shadow; the colour (bs-main) and inset (bs-i) only change its variables.
+	["bs-n", { "box-shadow": "none" }],
+	family(/^bs-(\d+|\[.+\])$/, { "box-shadow": "var(--bs-i,) 0 calc(var(--bs) / 2) var(--bs) var(--bs-c,light-dark(rgb(0 0 0/.15),rgb(0 0 0/.55)))" }, ([, token]) => {
+		const value = size(token);
+		return value && { "--bs": value };
+	}),
+	["bs-i", { "--bs-i": "inset" }],
+	[new RegExp(`^bs-(${toneList.join("|")})(?:/(\\d+))?$`), ([, tone, mix]) => ({ "--bs-c": mix === undefined ? `var(--${tone})` : `color-mix(in oklab,var(--${tone}) ${mix}%,transparent)` })],
+
+	// translate: x and y share one property.
+	sized("tlx", "--tlx", { translate: "var(--tlx,0) var(--tly,0)" }, { full: true, negative: true }),
+	sized("tly", "--tly", { translate: "var(--tlx,0) var(--tly,0)" }, { full: true, negative: true }),
+
+	// transition and animation: times are milliseconds. Longhands, so duration, timing and delay never overwrite each other.
+	family(/^tr-(\d+)$/, { "transition-property": "color,background-color,border-color,outline-color,opacity,box-shadow,translate,scale,rotate", "transition-duration": "var(--tr)" }, ([, ms]) => ({ "--tr": seconds(ms) })),
+	keyed("tr", "--trf", read("transition-timing-function", "--trf"), { e: "ease", l: "linear", eo: "ease-out", eio: "ease-in-out" }),
+	family(/^trd-(\d+)$/, read("transition-delay", "--trd"), ([, ms]) => ({ "--trd": seconds(ms) })),
+	["tr-n", { transition: "none" }],
+	family(/^an-(sp|pu|bo|fi|su)$/, { "animation-name": "var(--an)", "animation-duration": "var(--an-t)", "animation-timing-function": "var(--an-f)", "animation-iteration-count": "var(--an-n)", "animation-fill-mode": "both" }, ([, name]) => {
+		const [time, timing, count] = animations[name];
+		return { "--an": `al-${name}`, "--an-t": time, "--an-f": timing, "--an-n": count };
+	}),
+	family(/^and-(\d+)$/, read("animation-delay", "--and"), ([, ms]) => ({ "--and": seconds(ms) })),
+
+	keyed("cu", "--cu", read("cursor", "--cu"), { p: "pointer", d: "default", na: "not-allowed", g: "grab", w: "wait", t: "text" }),
+	keyed("ws", "--ws", read("white-space", "--ws"), { n: "normal", nw: "nowrap", p: "pre", pw: "pre-wrap" }),
+	keyed("ow", "--ow", read("overflow-wrap", "--ow"), { a: "anywhere" }),
+	keyed("us", "--us", { "-webkit-user-select": "var(--us)", "user-select": "var(--us)" }, { n: "none", a: "all", t: "text" }),
+
 	["tw-b", { "text-wrap": "balance" }],
 	["tw-p", { "text-wrap": "pretty" }],
 	["cv-v", { "content-visibility": "visible", "contain-intrinsic-size": "auto" }],
@@ -491,11 +589,17 @@ const variants = [
 	importantVariant,
 	pseudoVariant("h:b:", "before", true),
 	pseudoVariant("h:a:", "after", true),
-	prefixVariant("h:", (input) => `${input}:hover`),
+	(matcher) => (matcher.startsWith("h:") ? { matcher: matcher.slice(2), handle: (input, next) => next(hovered(input)) } : undefined),
 	prefixVariant("f:", (input) => `${input}:focus-visible`),
 	prefixVariant("d:", (input) => `.dark ${input}`),
 	pseudoVariant("b:", "before", false),
 	pseudoVariant("a:", "after", false),
+	...Object.entries(states).map(([name, pseudo]) => prefixVariant(`${name}:`, onBox(pseudo))),
+	// @h: when the box marked hv is hovered
+	(matcher) => (matcher.startsWith("@h:") ? { matcher: matcher.slice(3), handle: (input, next) => next(within({ ...input, selector: `.hv:hover ${input.selector}` }, "@media (hover:hover)", input.parentOrder ?? 90)) } : undefined),
+	// ~ch: when an earlier sibling is checked
+	prefixVariant("~ch:", (input) => `:checked~${input}`),
+	attributeVariant,
 	screenVariant,
 ];
 

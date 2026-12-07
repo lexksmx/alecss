@@ -70,6 +70,15 @@ test("a class with a variant is read only under its condition", async () => {
 	assert.ok(!/^\.md\\:ds-f\{/m.test(out.split("@media")[0]));
 });
 
+test("hover only where there is a mouse, together with the other conditions", async () => {
+	const out = await build({ content: '<p class="h:bg-main md:h:co-main @md:h:ds-n h:a:bg-warn">x</p>' });
+	assert.ok(out.includes("@media (hover:hover){\n.h\\:"));
+	assert.ok(out.includes("@media (hover:hover){@media (width>=45rem){"));
+	assert.ok(out.includes("@media (hover:hover){@container (width>=45rem){"));
+	assert.ok(!out.includes(":hover::after:hover"));
+	assert.equal(out.split("{").length, out.split("}").length);
+});
+
 test("hover, focus, dark, pseudo elements", async () => {
 	const out = await css("h:bg-main f:bd-main d:ds-n b:co-main a:icon b:icon");
 	assert.ok(out.includes(".h\\:bg-main:hover"));
@@ -98,7 +107,8 @@ test("text, background and border colours combine, each with its own variable", 
 
 test("a page has at most three color-mix, one per family, even with hover, focus and dark variants", async () => {
 	const out = await build({ content: '<p class="co-main/60 h:co-text/20 bg-main/30 h:bg-mute/50 f:bg-main/5 bd-line/20 d:bd-main/40 button">Hi</p><input><dialog></dialog>' });
-	assert.ok(out.split("color-mix").length - 1 <= 3, `${out.split("color-mix").length - 1} color-mix`);
+	// Hover lives in its own @media, so its two readers are written again there.
+	assert.ok(out.split("color-mix").length - 1 <= 5, `${out.split("color-mix").length - 1} color-mix`);
 });
 
 test("text: font size brings its line height; lh- wins", async () => {
@@ -119,7 +129,7 @@ test("the stylesheet starts with the base and keeps the layer order", async () =
 	const out = await build({ content: '<p class="gp-8">' });
 	assert.ok(out.startsWith("@layer theme,base,components,utilities,layout;"));
 	assert.ok(!out.includes("/*"));
-	assert.ok(out.includes("[hidden]{display:none!important}"));
+	assert.ok(out.includes("[hidden]:where(:not([hidden=until-found])){display:none!important}"));
 	assert.ok(!out.includes("system-ui,"));
 	assert.ok(out.trimEnd().endsWith("}"));
 });
@@ -129,11 +139,11 @@ test("the base only carries the parts the pages use", async () => {
 	for (const gone of ["dialog", "::file-selector-button", "progress{", "[popover]", "[type=range]", "details", "table{", "breadcrumb", ".pagination"]) {
 		assert.ok(!plain.includes(gone), gone);
 	}
-	assert.ok(plain.includes("[hidden]{display:none!important}"));
+	assert.ok(plain.includes("[hidden]:where(:not([hidden=until-found])){display:none!important}"));
 	assert.ok(plain.includes("prefers-reduced-motion"));
 
 	const form = await build({ content: '<form><label>A</label><input type="checkbox"><button type="submit">Go</button></form>' });
-	for (const kept of ["[type=checkbox]", "input,textarea,select", ":where(button,[type=button]", "label{", "summary::after"]) {
+	for (const kept of ["[type=checkbox]", "textarea,select{", ":where(button,[type=button]", "label{", "summary::after"]) {
 		assert.ok(form.includes(kept), kept);
 	}
 	assert.ok(!form.includes("dialog"));
@@ -235,4 +245,48 @@ test("base snapshot: the whole base only changes on purpose (UPDATE_SNAPSHOT=1 n
 	const now = await baseCss();
 	if (process.env.UPDATE_SNAPSHOT) await writeFile(file, now);
 	assert.equal(now, await readFile(file, "utf8"), "base.css changed: check the diff, then UPDATE_SNAPSHOT=1 npm test");
+});
+
+test("colour: bg-main-30 reads literally: below 50 the % of tone over white, 50 the tone, above 50 minus 50 the % of black", async () => {
+	const light = await css("bg-main-5");
+	assert.ok(light.includes("--bg-c:var(--main);--bg-p:5%;--bg-m:light-dark(var(--white),var(--black))"));
+	const dark = await css("bg-main-60 co-lead-75");
+	assert.ok(dark.includes("--bg-p:90%;--bg-m:light-dark(var(--black),var(--white))"));
+	assert.ok(dark.includes("--co-p:75%;--co-m:light-dark(var(--black),var(--white))"));
+	assert.ok((await css("bg-main-0")).includes("--bg-p:0%;--bg-m:light-dark(var(--white),var(--black))"));
+	assert.ok((await css("bg-main-50")).includes("--bg-p:100%"));
+	assert.ok((await css("bg-main-100")).includes("--bg-p:50%;--bg-m:light-dark(var(--black),var(--white))"));
+	assert.ok((await css("bg-main/30")).includes("--bg-m:transparent"));
+	assert.equal(await css("bg-main-101 bg-nope-30"), "");
+});
+
+test("a b: or a: class brings content:'' so the pseudo-element exists, once, and only in the rule that reads", async () => {
+	const out = await css("a:po-a a:in-0 h:a:bg-main b:co-warn");
+	assert.match(out, /\.a\\:in-0::after\{inset:var\(--in\);content:'';--in:0;?\}/);
+	assert.ok(!out.includes("--in:0;content"));
+	assert.ok(!out.includes("content:'';content:''"));
+	assert.ok(out.includes(".h\\:a\\:bg-main:hover::after") && out.includes("content:''"));
+});
+
+test("the base leaves out optional chunks no page uses, and keeps their order when they are used", async () => {
+	const plain = await build({ content: '<input type="text"><div class="container"></div><details><summary>x</summary></details><div popover></div>' });
+	for (const gone of [".fz-h1", "[readonly]", 'aria-invalid="false"', "[type=file]", "&.xs", "& h4", "&.button", "toggle-popover", "dialog"]) assert.ok(!plain.includes(gone), gone);
+	assert.ok(plain.includes("h1{--fz") && plain.includes("[popover]{display:var(--ds)"));
+	const full = await build({ content: '<input type="file" readonly aria-invalid="false"><div class="container xs fz-h2"></div><dialog></dialog>' });
+	for (const kept of ["h2,.fz-h2{", "&[readonly]", "&[type=file]", "&.xs{", "dialog{display:var(--ds)"]) assert.ok(full.includes(kept), kept);
+	assert.ok(full.indexOf('&[aria-invalid="false"]') < full.indexOf('&[aria-invalid="true"]'));
+	assert.ok(!full.includes(",{"));
+});
+
+test("--keep popover or dialog brings what they share", async () => {
+	const { baseCss } = await import("../src/index.js");
+	assert.ok((await baseCss("<p></p>", { keep: ["dialog"] })).includes("dialog{display:var(--ds)"));
+});
+
+test("states, shadows and translate: right selectors, nothing inherited", async () => {
+	const css = await build({ content: '<i class="hv bs-8 bs-main tly-4 an-sp ch:bg-main md:ac:a:op-50 @h:co-main ~ch:ds-b [aria-selected]:bg-mute lc:mb-0">' });
+	for (const part of [":checked{", ":active::after", ".hv:hover .", ":checked~.", "[aria-selected]{", ":last-child{", "--bs-c:initial", "--tlx:initial", "@keyframes al-sp"])
+		assert.ok(css.includes(part), part);
+	const plain = await build({ content: '<i class="pd-8">' });
+	for (const part of ["--bs-c", "--tlx", "al-sp"]) assert.ok(!plain.includes(part), part);
 });

@@ -110,7 +110,7 @@ again after changing `@theme` colours (`--color-brand` adds `bg-brand`…). Keep
 
 The generator reads your pages and writes only the base parts they need: no `dialog` rules without a `<dialog>`, no
 range, progress or file-input styles without those elements. The theme, the element defaults and the utilities you use
-always go out. If a part is missing because the element is created somewhere the generator does not read, name it with `--keep` (CLI) or `keep: ["input", "select"]` (Vite); `all` writes every part. Comments and indentation are removed. Your own CSS file counts as a page: an element or class you only
+always go out. If a part is missing because the element is created somewhere the generator does not read, name it with `--keep` (CLI) or `keep: ["input", "select"]` (Vite); `all` writes every part. Small pieces inside a part work the same way and `--keep` forces them too: `fz-h` (`.fz-h1`…), `readonly`, `valid` (`aria-invalid="false"`), `xs`, `sm` (container widths), `modal`. Comments and indentation are removed. Your own CSS file counts as a page: an element or class you only
 style there (`dialog{…}`) keeps its base part.
 
 ### Your own look
@@ -196,6 +196,12 @@ A class has the shape `family-value`: the first part says **what** changes, the 
 A number is **pixels written in rem**. It is not a Tailwind step (`gap-4` = 1rem there), so `gp-1.5` is 1.5 pixels, not 6.
 Any number works; there is no fixed scale.
 
+### Restyling the native components
+
+`popover` and `dialog` write each property once, from the same variables the classes set, so a class on the element
+changes it (`wi-256`, `lg:po-s`, `lg:ds-b`, `lg:pd-0`, `bg-n`, `bw-0`) and so can your CSS. Open and closed only change
+variables. Three have no class: `--tf` (transform), `--sh` (shadow) and `--bdf` (backdrop blur, popover only).
+
 ## Variants
 
 | Variant | Meaning |
@@ -204,11 +210,19 @@ Any number works; there is no fixed scale.
 | `-md:` | below 720px |
 | `@md:` | when the box marked `cq` is 720px or more |
 | `-@md:` | when that box is below 720px |
-| `h:` | hover |
+| `h:` | hover, only where there is a mouse (nothing stays hovered after a tap) |
 | `f:` | keyboard focus (focus-visible) |
 | `d:` | dark theme (`.dark` on the root) |
 | `b:` `a:` | `::before`, `::after` (with `co-` and `fz-`, also the icon inside) |
 | `h:b:` `h:a:` | hover on `::before`, `::after` |
+| `ac:` `di:` `ch:` | `:active`, `:disabled`, `:checked` |
+| `iv:` | invalid (`:user-invalid` or `aria-invalid="true"`) |
+| `op:` | open: `[open]`, an open popover |
+| `fw:` | `:focus-within` |
+| `fc:` `lc:` `od:` `ev:` | first child, last child, odd, even |
+| `@h:` | when the box marked `hv` is hovered (`hv` on the card, `@h:co-main` inside) |
+| `~ch:` | when an earlier sibling is checked |
+| `[aria-selected]:` `[data-open]:` | when the box has that attribute (`[aria-selected=true]:` for a value) |
 | `!` | every declaration `!important` (`!px-8`, `md:!px-8`): the way out when unlayered CSS must be beaten |
 
 ### Breakpoints
@@ -254,7 +268,7 @@ differ beyond colour.
 | `zi-` | z-index | number, negative |
 | `or-` | order | number, negative, `f` first, `l` last |
 | `ov- ox- oy-` | overflow | `h a v s c` |
-| `sn-x` `sn-y` | scroll snap (smooth) | |
+| `sn-x` `sn-y` | scroll snap (smooth): each child is a stop | |
 | `sb-n` | hide the scrollbar | |
 | `cq` | container for `@` variants | |
 
@@ -324,7 +338,7 @@ A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `
 | `bd-{tone}` `bd-{tone}/30` `bd-n` | border colour, with a percentage, transparent |
 | `bw-` | border width, all sides |
 | `bwx bwy bwt bwr bwb bwl` | border width of some sides |
-| `br-` | radius (`f` 100%) |
+| `br-` | radius (`f` a pill: `calc(infinity * 1px)`, never an ellipse) |
 | `brt brr brb brl` | radius of the two corners of a side |
 | `brtl brtr brbl brbr` | radius of one corner |
 
@@ -338,6 +352,7 @@ Three families paint with a tone (see the table of colours above): `co-` the tex
 | `bg-mute` | `mute` background |
 | `bd-main` | border in the `main` colour (1px solid; change the width with `bw-`) |
 | `bg-main/30` | `main` mixed with transparent, 30% of it. Any number from 0 to 100 |
+| `bg-main-30` | `main` lighter or darker, read literally. Below 50 the number is the % of `main` over white (`bg-main-5`: 5% `main`, 95% white). 50 is `main` itself. Above 50 the number minus 50 is the % of black (`bg-main-60`: 10% black). In dark mode white and black swap, so `h:bg-main-60` darkens a button in light and lightens it in dark. 0 is white, 100 is 50% black |
 | `h:bg-main/30` | the same, only on hover |
 | `bg-n` | transparent background |
 | `bd-n` | transparent border |
@@ -379,7 +394,14 @@ The percentage classes share one `color-mix` per family, so a page has three of 
 | `pe-n` | pointer-events none |
 | `is-i` | isolation |
 | `cv-v` | content-visibility visible |
-| `bx-n` | no shadow until hover |
+| `bs-4 bs-8 bs-16 bs-32` | box-shadow, the number is the blur in pixels; `bs-n` none, `bs-i` inset, `bs-main` `bs-main/30` its colour |
+| `tr-150` `tr-n` | transition (colours, opacity, shadow, translate, scale, rotate), in milliseconds |
+| `tr-e tr-l tr-eo tr-eio` `trd-100` | transition timing and delay |
+| `tlx- tly-` `-tly-4` | translate |
+| `an-sp an-pu an-bo an-fi an-su` `and-100` | animation: spin, pulse, bounce, fade-in, slide-up; delay |
+| `cu-` | cursor: `p d na g w t` |
+| `ws-` `ow-a` | white-space `n nw p pw`; overflow-wrap anywhere |
+| `us-` | user-select `n a t` |
 | `sr-o` `sr-f` | only for screen readers (`sr-f` shows on focus) |
 
 ### Icons
@@ -390,6 +412,7 @@ An icon class sets `--svg` (for example `ph--eye` from an Iconify icon CSS); the
 |---|---|
 | `icon` | the element is the icon, in the text colour |
 | `b:icon` `a:icon` | the icon in `::before` / `::after` |
+| `b:` `a:` + any class | that class on `::before` / `::after`. The class brings `content:''`, so the pseudo-element exists (`a:po-a a:in-0` stretches a link over its card) |
 | `icon-n` | no icon |
 | `icon-o` | the icon with its own colours |
 
@@ -399,7 +422,7 @@ The base uses modern CSS on purpose: `@layer`, nesting, `light-dark()`, `color-m
 container queries, `:has()` (two rules), `popover`, `@starting-style` and anchor positioning (`position-area`). That is the
 Baseline 2025 set: current Chrome, Edge, Safari and Firefox. Older browsers lose the theme colours and the popover position,
 not the layout. Also handled: `prefers-reduced-motion`, printing (always the light theme) and Windows high contrast
-(`forced-colors`: checked boxes and radios).
+(`forced-colors`: boxes, radios, switches, icons and the focus of fields).
 
 ## Tests
 

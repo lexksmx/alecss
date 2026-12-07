@@ -18,6 +18,10 @@ const tag = (names) => new RegExp(`<(?:${names})[\\s>/]`);
 
 // Which parts of base.css a project needs. Parts not listed here (theme, core, core-end, motion) always go out.
 const uses = {
+	mark: [tag("mark")],
+	subsup: [tag("sub|sup")],
+	date: [type("date|time|datetime-local|month|week")],
+	code: [tag("code|kbd|samp")],
 	blockquote: [tag("blockquote")],
 	pre: [tag("pre")],
 	table: [tag("table"), word("table")],
@@ -34,6 +38,7 @@ const uses = {
 	filesel: [type("file")],
 	details: [tag("details")],
 	progress: [tag("progress")],
+	meter: [tag("meter")],
 	busy: [/aria-busy/],
 	skl: [word("skl")],
 	breadcrumb: [word("breadcrumb")],
@@ -45,6 +50,20 @@ const uses = {
 	// the size of the .svg sprites and of those marks
 	svg: [word("svg"), type("checkbox|radio"), tag("details")],
 	disabled: [/disabled/],
+	// optional chunks inside a part
+	"fz-h": [/fz-h[1-5]/],
+	readonly: [/read-?only/i],
+	valid: [/aria-?invalid/i],
+	xs: [word("xs")],
+	sm: [word("sm")],
+	h4: [tag("h4")],
+	"summary-button": [/<summary[\s\S]{0,300}?\bbutton\b/],
+	modal: [word("modal")],
+	icons: [/\bicon\b/],
+	shadow: [/(?<![\w-])bs-/],
+	translate: [/tl[xy]-/],
+	...Object.fromEntries(["sp", "pu", "bo", "fi", "su"].map((name) => [`an-${name}`, [new RegExp(`(?<![\\w-])an-${name}(?![\\w-])`)]])),
+	"toggle-popover": [/toggle-popover/],
 };
 
 let cache;
@@ -62,9 +81,14 @@ const squeeze = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]+/g
 
 // The fixed part: theme tokens, element defaults and components. With content, only the parts it uses.
 export async function baseCss(content, { keep = [] } = {}) {
-	const used = (name) => !uses[name] || content === undefined || keep.includes("all") || keep.includes(name) || uses[name].some((test) => test.test(content));
+	const used = (name) => {
+		if (name === "overlay") return used("popover") || used("dialog");
+		return !uses[name] || content === undefined || keep.includes("all") || keep.includes(name) || uses[name].some((test) => test.test(content));
+	};
+	const optional = (css) => css.replace(/\/\*\? (\S+) \*\/([\s\S]*?)\/\*\?\*\//g, (all, name, chunk) => (used(name) ? chunk : ""));
 	const layers = { theme: [], base: [], components: [], utilities: [] };
-	for (const part of await baseParts()) if (used(part.name)) layers[part.layer].push(part.css);
+	for (const part of await baseParts()) // a selector list that lost its last chunk would end in a comma
+		if (used(part.name)) layers[part.layer].push(optional(part.css).replace(/,(?=\{)/g, ""));
 	const body = Object.entries(layers).filter(([, css]) => css.length).map(([layer, css]) => `@layer ${layer}{\n${squeeze(css.join("\n"))}\n}`);
 	return ["@layer theme,base,components,utilities,layout;", ...body].join("\n");
 }
@@ -91,7 +115,7 @@ function joinSameSelector(css) {
 	const out = [];
 	let pending = [];
 	for (const line of css.split("\n")) {
-		if (line === "}" || (line.startsWith("@") && line.endsWith("{"))) {
+		if (/^}+$/.test(line) || (line.startsWith("@") && line.endsWith("{"))) {
 			out.push(line);
 			continue;
 		}
@@ -107,7 +131,9 @@ function joinSameSelector(css) {
 		if (typeof last === "object" && last.selector === selector) last.body += body;
 		else out.push({ selector, body });
 	}
-	return out.map((rule) => (typeof rule === "object" ? `${rule.selector}{${rule.body}}` : rule)).join("\n");
+	// A rule made of two entries can carry the same declaration twice (content:''): once is enough.
+	const once = (body) => [...new Set(body.split(";"))].join(";");
+	return out.map((rule) => (typeof rule === "object" ? `${rule.selector}{${once(rule.body)}}` : rule)).join("\n");
 }
 
 // The files a list of globs names, read and joined.
@@ -249,7 +275,7 @@ export async function build({ content = "", base = true, css = "", minify = fals
 
 // Classes that look like ALECSS ones (a known family before the first dash) but that no rule turns into CSS:
 // almost always a typo (my-o, gp-x). Only what is written in class="" or class:list={} is looked at.
-const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x)):)*!?/;
+const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|ac|di|ch|iv|op|fw|fc|lc|od|ev|@h|~ch|\[[^\]]+\]|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x)):)*!?/;
 
 export async function unknownClasses(content, { extraTones } = {}) {
 	const uno = await getGenerator(extraTones);
