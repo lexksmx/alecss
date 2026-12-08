@@ -193,7 +193,7 @@ A class has the shape `family-value`: the first part says **what** changes, the 
 | `[anything]` | any CSS value (use `_` for a space) | `wi-[calc(100%_-_2rem)]` |
 | a leading `-` | a negative value | `-mt-16` → `-1rem` |
 
-A number is **pixels written in rem**. It is not a Tailwind step (`gap-4` = 1rem there), so `gp-1.5` is 1.5 pixels, not 6.
+A number is **pixels written in rem**. It is not a step in a scale, so `gp-1.5` is 1.5 pixels.
 Any number works; there is no fixed scale.
 
 ### Restyling the native components
@@ -268,6 +268,7 @@ differ beyond colour.
 | `zi-` | z-index | number, negative |
 | `or-` | order | number, negative, `f` first, `l` last |
 | `ov- ox- oy-` | overflow | `h a v s c` |
+| `vi-h` `vi-v` | visibility hidden / visible (a hidden box keeps its place) | |
 | `sn-x` `sn-y` | scroll snap (smooth): each child is a stop | |
 | `sb-n` | hide the scrollbar | |
 | `cq` | container for `@` variants | |
@@ -291,6 +292,7 @@ differ beyond colour.
 | `ga-1` | grid-area 1 / 1 (stack in the same cell) | number, `[…]` |
 | `cs- rs-` | column / row span | number, `f` full |
 | `cl- rw-` | column / row start | number, `a` |
+| `gf-d` | grid-auto-flow dense: small items fill the gaps | |
 
 `ds-` written on the same box wins over `gc-`.
 
@@ -319,8 +321,8 @@ Example: `ds-f jc-sb ai-c` is a row with the items spread out and centred vertic
 
 ### Spacing and size
 
-A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `gp-1` is `1px`. It is not a Tailwind step
-(`gap-4` = 1rem), so `gp-1.5` is 1.5px, not 6px. Any number works; there is no fixed scale.
+A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `gp-1` is `1px`. It is not a step in a scale, so
+`gp-1.5` is 1.5px. Any number works; there is no fixed scale.
 
 | Class | Property |
 |---|---|
@@ -356,6 +358,7 @@ Three families paint with a tone (see the table of colours above): `co-` the tex
 | `h:bg-main/30` | the same, only on hover |
 | `bg-n` | transparent background |
 | `bd-n` | transparent border |
+| `ol-{tone}` | a 2px outline in the tone, 2px away from the box (`fw:ol-main`: a ring while focus is inside) |
 | `bg-f` | the background reaches both edges of the window, even inside a narrow box (a full-width band) |
 
 You can write the three on one element (`co-lead bg-mute bd-main`): each one has its own variable, so they never fight.
@@ -395,7 +398,7 @@ The percentage classes share one `color-mix` per family, so a page has three of 
 | `is-i` | isolation |
 | `cv-v` | content-visibility visible |
 | `bs-4 bs-8 bs-16 bs-32` | box-shadow, the number is the blur in pixels; `bs-n` none, `bs-i` inset, `bs-main` `bs-main/30` its colour |
-| `tr-150` `tr-n` | transition (colours, opacity, shadow, translate, scale, rotate), in milliseconds |
+| `tr-150` `tr-n` | transition (colours, opacity, shadow, translate, scale, rotate, visibility), in milliseconds |
 | `tr-e tr-l tr-eo tr-eio` `trd-100` | transition timing and delay |
 | `tlx- tly-` `-tly-4` | translate |
 | `an-sp an-pu an-bo an-fi an-su` `and-100` | animation: spin, pulse, bounce, fade-in, slide-up; delay |
@@ -423,6 +426,18 @@ container queries, `:has()` (two rules), `popover`, `@starting-style` and anchor
 Baseline 2025 set: current Chrome, Edge, Safari and Firefox. Older browsers lose the theme colours and the popover position,
 not the layout. Also handled: `prefers-reduced-motion`, printing (always the light theme) and Windows high contrast
 (`forced-colors`: boxes, radios, switches, icons and the focus of fields).
+
+## Built with
+
+| Technology | What it does in ALECSS |
+|---|---|
+| [UnoCSS](https://unocss.dev) (`@unocss/core`) | the engine that turns the classes found in your pages into CSS |
+| [fast-glob](https://github.com/mrmlnc/fast-glob) | finds the files to read |
+| [chokidar](https://github.com/paulmillr/chokidar) | watches them for `--watch` |
+| [Node.js](https://nodejs.org) | runs the command and the tests (version 20 or newer) |
+| [Vite](https://vite.dev) | optional: the plugin that writes the CSS while you work, also in Astro |
+| [Iconify](https://iconify.design) | optional: the icon sets the `icon` classes paint |
+| Modern CSS | cascade layers, nesting, variables, `light-dark()`, `color-mix()`, container queries and `popover` |
 
 ## Tests
 
