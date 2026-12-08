@@ -79,6 +79,13 @@ test("hover only where there is a mouse, together with the other conditions", as
 	assert.equal(out.split("{").length, out.split("}").length);
 });
 
+test("outline, visibility and dense grids", async () => {
+	const out = await css("fw:ol-main vi-h vi-v gf-d");
+	for (const piece of ["outline:2px solid var(--ol)", "outline-offset:2px", "--ol:var(--main)", ":focus-within", "--vi:hidden", "--vi:visible", "grid-auto-flow:dense"]) {
+		assert.ok(out.includes(piece), piece);
+	}
+});
+
 test("hover, focus, dark, pseudo elements", async () => {
 	const out = await css("h:bg-main f:bd-main d:ds-n b:co-main a:icon b:icon");
 	assert.ok(out.includes(".h\\:bg-main:hover"));

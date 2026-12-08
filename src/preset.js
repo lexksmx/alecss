@@ -118,6 +118,7 @@ const colourReaders = {
 	co: reader({ color: "var(--co)" }),
 	bg: reader({ "background-color": "var(--bg)" }),
 	bd: reader({ "border-color": "var(--bd)", "border-style": "var(--bd-s,solid)", "border-width": "var(--bd-w,1px)" }),
+	ol: reader({ outline: "2px solid var(--ol)", "outline-offset": "2px" }),
 };
 
 // The one color-mix of a family: the tone (-c) in a percentage (-p), the rest is -m: transparent (bg-main/30), white or black (bg-main-30).
@@ -400,6 +401,7 @@ const makeRules = (toneList) => [
 	keyed("ov", "--ov", read("overflow", "--ov"), overflow),
 	keyed("ox", "--ox", read("overflow-x", "--ox"), overflow),
 	keyed("oy", "--oy", read("overflow-y", "--oy"), overflow),
+	keyed("vi", "--vi", read("visibility", "--vi"), { h: "hidden", v: "visible" }),
 	[/^sn-x$/, () => [{ "scroll-snap-type": "x mandatory", "scroll-behavior": "smooth" }, { [symbols.selector]: (s) => `${s}>*`, "scroll-snap-align": "start" }]],
 	[/^sn-y$/, () => [{ "scroll-snap-type": "y mandatory", "scroll-behavior": "smooth" }, { [symbols.selector]: (s) => `${s}>*`, "scroll-snap-align": "start" }]],
 	[/^sb-n$/, () => [{ "scrollbar-width": "none" }, { [symbols.selector]: (s) => `${s}::-webkit-scrollbar`, display: "none" }]],
@@ -410,6 +412,8 @@ const makeRules = (toneList) => [
 	...colourRules("bg", toneList),
 	...colourRules("bd", toneList),
 	...colourRules("co", toneList),
+	// Outline: a 2px ring in the tone, 2px away from the box (fw:ol-main).
+	...colourRules("ol", toneList),
 	// Full-bleed background: the colour reaches both edges of the window.
 	["bg-f", [colourReaders.bg, { "border-image": "conic-gradient(var(--bg) 0 0) fill 0 / 1 / 0 100vw", "background-color": "transparent" }]],
 
@@ -492,6 +496,7 @@ const makeRules = (toneList) => [
 	// Flex: a direction or a wrap makes the box a flex box; ds- written on the same box wins (as with gc-), so it goes above ds-.
 	family(/^fl-(r|c|rr|cr)$/, { display: "flex", ...read("flex-direction", "--fld") }, ([, token]) => ({ "--fld": { r: "row", c: "column", rr: "row-reverse", cr: "column-reverse" }[token] })),
 	keyed("ds", "--ds", read("display", "--ds"), { n: "none", b: "block", i: "inline", f: "flex", if: "inline-flex", g: "grid", ig: "inline-grid" }),
+	["gf-d", { "grid-auto-flow": "dense" }],
 	family(/^ga-(.+)$/, read("grid-area", "--ga"), ([, token]) => {
 		const value = /^\d+$/.test(token) ? `${token} / ${token}` : free(token);
 		return value && { "--ga": value };
@@ -551,7 +556,7 @@ const makeRules = (toneList) => [
 	sized("tly", "--tly", { translate: "var(--tlx,0) var(--tly,0)" }, { full: true, negative: true }),
 
 	// transition and animation: times are milliseconds. Longhands, so duration, timing and delay never overwrite each other.
-	family(/^tr-(\d+)$/, { "transition-property": "color,background-color,border-color,outline-color,opacity,box-shadow,translate,scale,rotate", "transition-duration": "var(--tr)" }, ([, ms]) => ({ "--tr": seconds(ms) })),
+	family(/^tr-(\d+)$/, { "transition-property": "color,background-color,border-color,outline-color,opacity,box-shadow,translate,scale,rotate,visibility", "transition-duration": "var(--tr)" }, ([, ms]) => ({ "--tr": seconds(ms) })),
 	keyed("tr", "--trf", read("transition-timing-function", "--trf"), { e: "ease", l: "linear", eo: "ease-out", eio: "ease-in-out" }),
 	family(/^trd-(\d+)$/, read("transition-delay", "--trd"), ([, ms]) => ({ "--trd": seconds(ms) })),
 	["tr-n", { transition: "none" }],
