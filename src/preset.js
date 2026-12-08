@@ -301,8 +301,8 @@ function prefixVariant(prefix, selector) {
 
 // 150 → .15s
 const seconds = (ms) => compact(`${Number(ms) / 1000}s`);
-// an-: spin, pulse, bounce, fade-in, slide-up → duration, timing, repetitions. Their @keyframes are in base.css.
-const animations = { sp: ["1s", "linear", "infinite"], pu: ["2s", "ease-in-out", "infinite"], bo: ["1s", "ease-in-out", "infinite"], fi: [".3s", "ease-out", "1"], su: [".3s", "ease-out", "1"] };
+// an-: spin, pulse, bounce, fade-in, slide-up, shake, beat → duration, timing, repetitions. Their @keyframes are in base.css.
+const animations = { sp: ["1s", "linear", "infinite"], pu: ["2s", "ease-in-out", "infinite"], bo: ["1s", "ease-in-out", "infinite"], fi: [".3s", "ease-out", "1"], su: [".3s", "ease-out", "1"], sh: ["3s", "ease-in-out", "infinite"], be: ["1.6s", "ease-in-out", "infinite"] };
 
 // State variants: the abbreviation of the CSS pseudo-class or of the aria state.
 export const states = {
@@ -563,7 +563,7 @@ const makeRules = (toneList) => [
 	keyed("tr", "--trf", read("transition-timing-function", "--trf"), { e: "ease", l: "linear", eo: "ease-out", eio: "ease-in-out" }),
 	family(/^trd-(\d+)$/, read("transition-delay", "--trd"), ([, ms]) => ({ "--trd": seconds(ms) })),
 	["tr-n", { transition: "none" }],
-	family(/^an-(sp|pu|bo|fi|su)$/, { "animation-name": "var(--an)", "animation-duration": "var(--an-t)", "animation-timing-function": "var(--an-f)", "animation-iteration-count": "var(--an-n)", "animation-fill-mode": "both" }, ([, name]) => {
+	family(/^an-(sp|pu|bo|fi|su|sh|be)$/, { "animation-name": "var(--an)", "animation-duration": "var(--an-t)", "animation-timing-function": "var(--an-f)", "animation-iteration-count": "var(--an-n)", "animation-fill-mode": "both" }, ([, name]) => {
 		const [time, timing, count] = animations[name];
 		return { "--an": `al-${name}`, "--an-t": time, "--an-f": timing, "--an-n": count };
 	}),

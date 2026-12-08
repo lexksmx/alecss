@@ -86,6 +86,12 @@ test("outline, visibility and dense grids", async () => {
 	}
 });
 
+test("shake and beat bring their keyframes", async () => {
+	const out = await build({ content: '<i class="b:an-sh an-be">x</i>' });
+	for (const piece of ["@keyframes al-sh", "@keyframes al-be", "--an:al-sh", "--an:al-be", "::before"]) assert.ok(out.includes(piece), piece);
+	assert.ok(!(await build({ content: '<i class="an-sp">x</i>' })).includes("al-sh"));
+});
+
 test("aria state variants", async () => {
 	const { unknownClasses } = await import("../src/index.js");
 	const out = await css("se:co-lead cr:bg-main ex:ds-n");

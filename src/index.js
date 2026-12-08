@@ -62,7 +62,7 @@ const uses = {
 	icons: [/\bicon\b/],
 	shadow: [/(?<![\w-])bs-/],
 	translate: [/tl[xy]-/],
-	...Object.fromEntries(["sp", "pu", "bo", "fi", "su"].map((name) => [`an-${name}`, [new RegExp(`(?<![\\w-])an-${name}(?![\\w-])`)]])),
+	...Object.fromEntries(["sp", "pu", "bo", "fi", "su", "sh", "be"].map((name) => [`an-${name}`, [new RegExp(`(?<![\\w-])an-${name}(?![\\w-])`)]])),
 	"toggle-popover": [/toggle-popover/],
 };
 
