@@ -304,7 +304,7 @@ const seconds = (ms) => compact(`${Number(ms) / 1000}s`);
 // an-: spin, pulse, bounce, fade-in, slide-up → duration, timing, repetitions. Their @keyframes are in base.css.
 const animations = { sp: ["1s", "linear", "infinite"], pu: ["2s", "ease-in-out", "infinite"], bo: ["1s", "ease-in-out", "infinite"], fi: [".3s", "ease-out", "1"], su: [".3s", "ease-out", "1"] };
 
-// State variants: the abbreviation of the CSS pseudo-class.
+// State variants: the abbreviation of the CSS pseudo-class or of the aria state.
 export const states = {
 	ac: ":active",
 	di: ":disabled",
@@ -316,6 +316,9 @@ export const states = {
 	lc: ":last-child",
 	od: ":nth-child(odd)",
 	ev: ":nth-child(even)",
+	se: "[aria-selected=true]",
+	cr: "[aria-current]",
+	ex: "[aria-expanded=true]",
 };
 
 // A state belongs to the box: it goes before ::before / ::after (ch:a: and a:ch: are the same).

@@ -275,7 +275,7 @@ export async function build({ content = "", base = true, css = "", minify = fals
 
 // Classes that look like ALECSS ones (a known family before the first dash) but that neither a rule nor base.css
 // turns into CSS: almost always a typo (my-o, gp-x). Only what is written in class="" or class:list={} is looked at.
-const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|ac|di|ch|iv|op|fw|fc|lc|od|ev|@h|~ch|\[[^\]]+\]|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x)):)*!?/;
+const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|ac|di|ch|iv|op|fw|fc|lc|od|ev|se|cr|ex|@h|~ch|\[[^\]]+\]|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x)):)*!?/;
 
 export async function unknownClasses(content, { extraTones } = {}) {
 	const uno = await getGenerator(extraTones);

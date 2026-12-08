@@ -86,6 +86,13 @@ test("outline, visibility and dense grids", async () => {
 	}
 });
 
+test("aria state variants", async () => {
+	const { unknownClasses } = await import("../src/index.js");
+	const out = await css("se:co-lead cr:bg-main ex:ds-n");
+	for (const piece of ["[aria-selected=true]", "[aria-current]", "[aria-expanded=true]"]) assert.ok(out.includes(piece), piece);
+	assert.deepEqual(await unknownClasses('<p class="se:co-lead cr:my-o">'), ["cr:my-o"]);
+});
+
 test("hover, focus, dark, pseudo elements", async () => {
 	const out = await css("h:bg-main f:bd-main d:ds-n b:co-main a:icon b:icon");
 	assert.ok(out.includes(".h\\:bg-main:hover"));
