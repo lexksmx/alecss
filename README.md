@@ -275,6 +275,7 @@ differ beyond colour.
 | `or-` | order | number, negative, `f` first, `l` last |
 | `ov- ox- oy-` | overflow | `h a v s c` |
 | `vi-h` `vi-v` | visibility hidden / visible (a hidden box keeps its place) | |
+| `pa-b` | position-area: a popover opens under its button, across the whole page (with `wi-a` and `mx-`) | |
 | `sn-x` `sn-y` | scroll snap (smooth): each child is a stop | |
 | `sb-n` | hide the scrollbar | |
 | `cq` | container for `@` variants | |

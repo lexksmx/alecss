@@ -1,6 +1,6 @@
 {
   "name": "@alexkaguiar/alecss",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Utility classes made by a designer: short names, one CSS variable per class, only the CSS you use.",
   "type": "module",
   "license": "MIT",
