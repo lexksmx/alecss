@@ -105,6 +105,11 @@ test("gradients, masks, @f: and hn:", async () => {
 	assert.deepEqual(await unknownClasses('<i class="bi--house mi--home pi--user hn:my-o">'), ["hn:my-o"]);
 });
 
+test("pa-b: a popover under its button, full width", async () => {
+	const out = await css("-md:pa-b");
+	for (const piece of ["position-area:block-end span-all", "justify-self:stretch", "@media (width<45rem)"]) assert.ok(out.includes(piece), piece);
+});
+
 test("aria state variants", async () => {
 	const { unknownClasses } = await import("../src/index.js");
 	const out = await css("se:co-lead cr:bg-main ex:ds-n");

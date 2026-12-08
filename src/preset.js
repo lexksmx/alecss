@@ -419,6 +419,8 @@ const makeRules = (toneList) => [
 	keyed("ov", "--ov", read("overflow", "--ov"), overflow),
 	keyed("ox", "--ox", read("overflow-x", "--ox"), overflow),
 	keyed("oy", "--oy", read("overflow-y", "--oy"), overflow),
+	// position-area: a popover opens under its button, as wide as the page (-md:pa-b -md:wi-a -md:mx-16).
+	["pa-b", { "position-area": "block-end span-all", "justify-self": "stretch" }],
 	keyed("vi", "--vi", read("visibility", "--vi"), { h: "hidden", v: "visible" }),
 	[/^sn-x$/, () => [{ "scroll-snap-type": "x mandatory", "scroll-behavior": "smooth" }, { [symbols.selector]: (s) => `${s}>*`, "scroll-snap-align": "start" }]],
 	[/^sn-y$/, () => [{ "scroll-snap-type": "y mandatory", "scroll-behavior": "smooth" }, { [symbols.selector]: (s) => `${s}>*`, "scroll-snap-align": "start" }]],
