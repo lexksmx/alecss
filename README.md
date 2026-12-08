@@ -132,6 +132,8 @@ Write your own CSS file. Its `@theme{}` block changes the tokens; everything els
 npx alecss "src/**/*.{astro,html}" --css src/site.css -o public/site.css
 ```
 
+The width of `.container` is a token too: `@theme{--cont-w:75rem}` (default 120rem).
+
 Nothing is written twice: the token you set is the one in `:root`. And only the variables something reads are written
 (the tones, fonts and defaults your pages, the base and your CSS do not use are left out).
 
