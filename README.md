@@ -200,7 +200,7 @@ Any number works; there is no fixed scale.
 
 `popover` and `dialog` write each property once, from the same variables the classes set, so a class on the element
 changes it (`wi-256`, `lg:po-s`, `lg:ds-b`, `lg:pd-0`, `bg-n`, `bw-0`) and so can your CSS. Open and closed only change
-variables. Three have no class: `--tf` (transform), `--sh` (shadow) and `--bdf` (backdrop blur, popover only).
+variables. `progress` takes `co-` for the bar and `bg-` for its track. Three have no class: `--tf` (transform), `--sh` (shadow) and `--bdf` (backdrop blur, popover only).
 
 ## Variants
 
