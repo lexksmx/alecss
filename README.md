@@ -404,7 +404,7 @@ The percentage classes share one `color-mix` per family, so a page has three of 
 | `tr-150` `tr-n` | transition (colours, opacity, shadow, translate, scale, rotate, visibility), in milliseconds |
 | `tr-e tr-l tr-eo tr-eio` `trd-100` | transition timing and delay |
 | `tlx- tly-` `-tly-4` | translate |
-| `an-sp an-pu an-bo an-fi an-su` `and-100` | animation: spin, pulse, bounce, fade-in, slide-up; delay |
+| `an-sp an-pu an-bo an-fi an-su an-sh an-be` `and-100` | animation: spin, pulse, bounce, fade-in, slide-up, shake (with a pause), heartbeat; delay |
 | `cu-` | cursor: `p d na g w t` |
 | `ws-` `ow-a` | white-space `n nw p pw`; overflow-wrap anywhere |
 | `us-` | user-select `n a t` |
