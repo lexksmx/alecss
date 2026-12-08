@@ -110,6 +110,13 @@ test("pa-b: a popover under its button, full width", async () => {
 	for (const piece of ["position-area:block-end span-all", "justify-self:stretch", "@media (width<45rem)"]) assert.ok(out.includes(piece), piece);
 });
 
+test("the container width can be a theme token", async () => {
+	const out = await build({ content: '<div class="container">x</div>', css: "@theme{--cont-w:75rem}" });
+	assert.ok(out.includes("--cont-w:75rem"));
+	assert.ok(out.includes("var(--cont-w,120rem)"));
+	assert.ok(!out.includes("--cont-w:120rem"));
+});
+
 test("aria state variants", async () => {
 	const { unknownClasses } = await import("../src/index.js");
 	const out = await css("se:co-lead cr:bg-main ex:ds-n");

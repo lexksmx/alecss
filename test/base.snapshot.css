@@ -204,8 +204,7 @@ legend{font-weight:600;padding-inline:.75rem}
 @layer components{
 .container{
 --cont-m:2rem;
---cont-w:120rem;
-width:min(100% - var(--cont-m), var(--cont-w));margin-inline:auto;
+width:min(100% - var(--cont-m), var(--cont-w,120rem));margin-inline:auto;
 &.xs{--cont-w:32rem}
 &.sm{--cont-w:62rem}
 @media (width>=36rem){
