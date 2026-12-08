@@ -21,6 +21,7 @@ export const breakpoints = {
 	xl: "75rem",
 	"2x": "90rem",
 	"3x": "96rem",
+	"4x": "120rem",
 };
 
 // The colour tones a project defines in its theme (base.css).
@@ -143,16 +144,30 @@ function colourRules(prefix, toneList) {
 	const p = `--${prefix}`;
 	const tonesPattern = toneList.join("|");
 	return [
-		[new RegExp(`^${prefix}-(${tonesPattern})$`), ([, tone]) => [colourReaders[prefix], { [p]: `var(--${tone})` }]],
+		[new RegExp(`^${prefix}-(${tonesPattern})$`), ([, tone]) => [colourReaders[prefix], { [p]: `var(--${tone})` }].filter(Boolean)],
 		[new RegExp(`^${prefix}-(${tonesPattern})/(\\d{1,3}(?:\\.\\d+)?)$`), ([, tone, percent]) => (Number(percent) > 100
 			? undefined
-			: [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: `${percent}%`, [`${p}-m`]: "transparent" }])],
+			: [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: `${percent}%`, [`${p}-m`]: "transparent" }].filter(Boolean))],
 		[new RegExp(`^${prefix}-(${tonesPattern})-(\\d{1,3}(?:\\.\\d+)?)$`), ([, tone, number]) => {
 			const mixed = shade(number);
-			return mixed && [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: mixed.percent, [`${p}-m`]: mixed.mix }];
+			return mixed && [colourReaders[prefix], colourMix(p), { [`${p}-c`]: `var(--${tone})`, [`${p}-p`]: mixed.percent, [`${p}-m`]: mixed.mix }].filter(Boolean);
 		}],
 	];
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Gradients and masks. gs- and ge- are the two ends (a tone, or a position such as gs-20p); bi- paints a gradient with
+// them and mi- fades the box with the positions only. An end without a colour is transparent.
+const directions = { t: "to top", r: "to right", b: "to bottom", l: "to left" };
+const direction = (token) => directions[token] ?? `${token}deg`;
+const stops = (way, from, to) => `linear-gradient(var(${way}),${from} var(--gs-at,0%),${to} var(--ge-at,100%))`;
+const gradientRules = (toneList) => [
+	family(/^bi-(t|r|b|l|\d+)$/, { "background-image": stops("--bi", "var(--gs,transparent)", "var(--ge,transparent)") }, ([, token]) => ({ "--bi": direction(token) })),
+	family(/^mi-(t|r|b|l|\d+)$/, { "mask-image": stops("--mi", "#000", "transparent") }, ([, token]) => ({ "--mi": direction(token) })),
+	[/^(gs|ge)-(\d+(?:\.\d+)?)p$/, ([, end, number]) => ({ [`--${end}-at`]: `${number}%` })],
+	...colourRules("gs", toneList),
+	...colourRules("ge", toneList),
+];
 
 // ---------------------------------------------------------------------------------------------------------------
 // Words used by several families.
@@ -417,6 +432,7 @@ const makeRules = (toneList) => [
 	...colourRules("co", toneList),
 	// Outline: a 2px ring in the tone, 2px away from the box (fw:ol-main).
 	...colourRules("ol", toneList),
+	...gradientRules(toneList),
 	// Full-bleed background: the colour reaches both edges of the window.
 	["bg-f", [colourReaders.bg, { "border-image": "conic-gradient(var(--bg) 0 0) fill 0 / 1 / 0 100vw", "background-color": "transparent" }]],
 
@@ -605,6 +621,10 @@ const variants = [
 	...Object.entries(states).map(([name, pseudo]) => prefixVariant(`${name}:`, onBox(pseudo))),
 	// @h: when the box marked hv is hovered
 	(matcher) => (matcher.startsWith("@h:") ? { matcher: matcher.slice(3), handle: (input, next) => next(within({ ...input, selector: `.hv:hover ${input.selector}` }, "@media (hover:hover)", input.parentOrder ?? 90)) } : undefined),
+	// @f: when the box marked hv has the keyboard focus
+	prefixVariant("@f:", (input) => `.hv:focus-visible ${input}`),
+	// hn: screens without hover (touch)
+	(matcher) => (matcher.startsWith("hn:") ? { matcher: matcher.slice(3), handle: (input, next) => next(within(input, "@media (hover:none)", input.parentOrder ?? 90)) } : undefined),
 	// ~ch: when an earlier sibling is checked
 	prefixVariant("~ch:", (input) => `:checked~${input}`),
 	attributeVariant,

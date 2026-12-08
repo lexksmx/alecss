@@ -92,6 +92,19 @@ test("shake and beat bring their keyframes", async () => {
 	assert.ok(!(await build({ content: '<i class="an-sp">x</i>' })).includes("al-sh"));
 });
 
+test("4x: from 1920px", async () => {
+	assert.ok((await css("4x:wi-300")).includes("@media (width>=120rem)"));
+});
+
+test("gradients, masks, @f: and hn:", async () => {
+	const out = await build({ content: '<a class="hv bi-b ge-main gs-main/40 gs-20p mi-r bi-45 @f:op-100 hn:tly-0">x</a>' });
+	for (const piece of ["background-image:linear-gradient(var(--bi)", "mask-image:linear-gradient(var(--mi)", "--bi:to bottom", "--bi:45deg", "--mi:to right", "--ge:var(--main)", "--gs-at:20%", ".hv:focus-visible", "@media (hover:none)", "--gs:initial"]) {
+		assert.ok(out.includes(piece), piece);
+	}
+	const { unknownClasses } = await import("../src/index.js");
+	assert.deepEqual(await unknownClasses('<i class="bi--house mi--home pi--user hn:my-o">'), ["hn:my-o"]);
+});
+
 test("aria state variants", async () => {
 	const { unknownClasses } = await import("../src/index.js");
 	const out = await css("se:co-lead cr:bg-main ex:ds-n");

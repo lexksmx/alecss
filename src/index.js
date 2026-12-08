@@ -62,6 +62,7 @@ const uses = {
 	icons: [/\bicon\b/],
 	shadow: [/(?<![\w-])bs-/],
 	translate: [/tl[xy]-/],
+	gradient: [/(?<![\w-])(?:bi|mi)-(?:t|r|b|l|\d)/],
 	...Object.fromEntries(["sp", "pu", "bo", "fi", "su", "sh", "be"].map((name) => [`an-${name}`, [new RegExp(`(?<![\\w-])an-${name}(?![\\w-])`)]])),
 	"toggle-popover": [/toggle-popover/],
 };
@@ -275,7 +276,7 @@ export async function build({ content = "", base = true, css = "", minify = fals
 
 // Classes that look like ALECSS ones (a known family before the first dash) but that neither a rule nor base.css
 // turns into CSS: almost always a typo (my-o, gp-x). Only what is written in class="" or class:list={} is looked at.
-const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|ac|di|ch|iv|op|fw|fc|lc|od|ev|se|cr|ex|@h|~ch|\[[^\]]+\]|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x)):)*!?/;
+const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|ac|di|ch|iv|op|fw|fc|lc|od|ev|se|cr|ex|hn|@h|@f|~ch|\[[^\]]+\]|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x|4x)):)*!?/;
 
 export async function unknownClasses(content, { extraTones } = {}) {
 	const uno = await getGenerator(extraTones);
@@ -290,7 +291,8 @@ export async function unknownClasses(content, { extraTones } = {}) {
 			? tokens(double ?? single)
 			: [...braces.matchAll(/(["'`])([^"'`$]*)\1/g)].flatMap((m) => tokens(m[2]));
 		for (const token of words) {
-			if (matched.has(token) || inBase.has(token) || /[{}$]/.test(token)) continue;
+			// two dashes are an icon (bi--house, mi--home), never a utility
+			if (matched.has(token) || inBase.has(token) || /--|[{}$]/.test(token)) continue;
 			const name = token.replace(variantStart, "").replace(/^-/, "");
 			if (prefixes.has(name.split("-")[0]) && name.includes("-")) wrong.add(token);
 		}
