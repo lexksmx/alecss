@@ -200,7 +200,9 @@ Any number works; there is no fixed scale.
 
 `popover` and `dialog` write each property once, from the same variables the classes set, so a class on the element
 changes it (`wi-256`, `lg:po-s`, `lg:ds-b`, `lg:pd-0`, `bg-n`, `bw-0`) and so can your CSS. Open and closed only change
-variables. `progress` takes `co-` for the bar and `bg-` for its track. Three have no class: `--tf` (transform), `--sh` (shadow) and `--bdf` (backdrop blur, popover only).
+variables. `progress` takes `co-` for the bar and `bg-` for its track.
+Buttons and the current page of a `.pagination` read `--bg`, `--co` and `--bd`, so `bg-`, `co-`, `bd-` or your CSS change them:
+`[role=tab][aria-selected=true]{--bg:var(--body);--co:var(--lead)}`, or in the HTML `se:co-lead`. Three have no class: `--tf` (transform), `--sh` (shadow) and `--bdf` (backdrop blur, popover only).
 
 ## Variants
 
@@ -218,6 +220,7 @@ variables. `progress` takes `co-` for the bar and `bg-` for its track. Three hav
 | `ac:` `di:` `ch:` | `:active`, `:disabled`, `:checked` |
 | `iv:` | invalid (`:user-invalid` or `aria-invalid="true"`) |
 | `op:` | open: `[open]`, an open popover |
+| `se:` `cr:` `ex:` | `[aria-selected=true]`, `[aria-current]`, `[aria-expanded=true]` (a selected tab, the current link, an open menu button) |
 | `fw:` | `:focus-within` |
 | `fc:` `lc:` `od:` `ev:` | first child, last child, odd, even |
 | `@h:` | when the box marked `hv` is hovered (`hv` on the card, `@h:co-main` inside) |
