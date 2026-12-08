@@ -249,9 +249,12 @@ legend{font-weight:600;padding-inline:.75rem}
 	--py:.25rem;
 	--px:1rem;
 	--fw:600;
+	--bg:var(--mute);
+	--bd:var(--base);
+	--co:var(--text);
 	--ic-co:inherit;
 	--hv:light-dark(rgb(0 0 0/.08),rgb(255 255 255/.14));
-	background-color:var(--mute);border:var(--bd-w,1px) solid var(--base);color:var(--text);min-width:var(--wh);min-height:var(--wh);gap:var(--gp);align-items:var(--ai);justify-content:var(--jc);border-radius:var(--br);font-size:var(--fz);line-height:var(--lh);text-align:var(--ta);padding:var(--py) var(--px);font-weight:var(--fw);text-decoration:none;cursor:pointer;display:inline-flex;flex-shrink:0;font-family:inherit;
+	background-color:var(--bg);border:var(--bd-w,1px) solid var(--bd);color:var(--co);min-width:var(--wh);min-height:var(--wh);gap:var(--gp);align-items:var(--ai);justify-content:var(--jc);border-radius:var(--br);font-size:var(--fz);line-height:var(--lh);text-align:var(--ta);padding:var(--py) var(--px);font-weight:var(--fw);text-decoration:none;cursor:pointer;display:inline-flex;flex-shrink:0;font-family:inherit;
 	& :where(.svg,.icon,.b\:icon,.a\:icon),&::before,&::after{color:var(--ic-co);flex-shrink:0}
 	&:where(:not(:disabled,.disabled)){
 		@media (hover:hover){&:hover{background-image:linear-gradient(var(--hv),var(--hv))}}
@@ -325,9 +328,12 @@ meter{
 		display:flex;flex-wrap:wrap;gap:var(--p-gp);
 	}
 	& [aria-current]{
-		background-color:var(--main);
-		border-color:var(--main);
-		color:var(--fore);
+		--bg:var(--main);
+		--bd:var(--main);
+		--co:var(--fore);
+		background-color:var(--bg);
+		border-color:var(--bd);
+		color:var(--co);
 		position:relative;
 	}
 	& span{pointer-events:none}
