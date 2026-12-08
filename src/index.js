@@ -51,7 +51,7 @@ const uses = {
 	svg: [word("svg"), type("checkbox|radio"), tag("details")],
 	disabled: [/disabled/],
 	// optional chunks inside a part
-	"fz-h": [/fz-h[1-5]/],
+	"fz-h": [/fz-h[1-6]/],
 	readonly: [/read-?only/i],
 	valid: [/aria-?invalid/i],
 	xs: [word("xs")],
@@ -273,14 +273,16 @@ export async function build({ content = "", base = true, css = "", minify = fals
 	return `${minify ? text.replace(/\n/g, "").replace(/;}/g, "}") : text}\n`;
 }
 
-// Classes that look like ALECSS ones (a known family before the first dash) but that no rule turns into CSS:
-// almost always a typo (my-o, gp-x). Only what is written in class="" or class:list={} is looked at.
+// Classes that look like ALECSS ones (a known family before the first dash) but that neither a rule nor base.css
+// turns into CSS: almost always a typo (my-o, gp-x). Only what is written in class="" or class:list={} is looked at.
 const variantStart = /^(?:(?:h:b|h:a|h|f|d|b|a|ac|di|ch|iv|op|fw|fc|lc|od|ev|@h|~ch|\[[^\]]+\]|-?@?(?:xs|sm|s1|s2|md|m1|m2|lg|xl|2x|3x)):)*!?/;
 
 export async function unknownClasses(content, { extraTones } = {}) {
 	const uno = await getGenerator(extraTones);
 	const { matched } = await uno.generate(content, { preflights: false });
 	const prefixes = await classPrefixes();
+	// base.css has its own classes (fz-h1…): written without a variant, they work
+	const inBase = new Set((await baseParts()).flatMap((part) => [...part.css.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1])));
 	const wrong = new Set();
 	const tokens = (text) => text.split(/\s+/).filter(Boolean);
 	for (const [, double, single, braces] of content.matchAll(/\bclass(?::list)?\s*=\s*(?:"([^"{}]*)"|'([^'{}]*)'|\{([^}]*)\})/g)) {
@@ -288,7 +290,7 @@ export async function unknownClasses(content, { extraTones } = {}) {
 			? tokens(double ?? single)
 			: [...braces.matchAll(/(["'`])([^"'`$]*)\1/g)].flatMap((m) => tokens(m[2]));
 		for (const token of words) {
-			if (matched.has(token) || /[{}$]/.test(token)) continue;
+			if (matched.has(token) || inBase.has(token) || /[{}$]/.test(token)) continue;
 			const name = token.replace(variantStart, "").replace(/^-/, "");
 			if (prefixes.has(name.split("-")[0]) && name.includes("-")) wrong.add(token);
 		}

@@ -213,6 +213,8 @@ test("unknownClasses: a known family with a value that matches nothing is report
 	const page = `<div class="my-o gp-16 pgrs-1 md:gp-x mingcute--star-fill"></div><div class:list={["w-100", cond && "fl-c", \`py-\${n}\`]}>`;
 	assert.deepEqual(await unknownClasses(page), ["md:gp-x", "my-o"]);
 	assert.deepEqual(await unknownClasses('<p class="bg-brand">', { extraTones: ["brand"] }), []);
+	// a base.css class is not a typo, but it has no variants
+	assert.deepEqual(await unknownClasses('<p class="fz-h1 fz-h6 md:fz-h2 fz-h9">'), ["fz-h9", "md:fz-h2"]);
 });
 
 test("themeTones lists the colours a project adds", async () => {
