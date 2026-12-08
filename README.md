@@ -224,6 +224,8 @@ Buttons and the current page of a `.pagination` read `--bg`, `--co` and `--bd`, 
 | `fw:` | `:focus-within` |
 | `fc:` `lc:` `od:` `ev:` | first child, last child, odd, even |
 | `@h:` | when the box marked `hv` is hovered (`hv` on the card, `@h:co-main` inside) |
+| `@f:` | when the box marked `hv` has the keyboard focus |
+| `hn:` | on screens without hover (touch) |
 | `~ch:` | when an earlier sibling is checked |
 | `[aria-selected]:` `[data-open]:` | when the box has that attribute (`[aria-selected=true]:` for a value) |
 | `!` | every declaration `!important` (`!px-8`, `md:!px-8`): the way out when unlayered CSS must be beaten |
@@ -243,6 +245,7 @@ Buttons and the current page of a `.pagination` read `--bg`, `--co` and `--bd`, 
 | `xl` | 1200px |
 | `2x` | 1440px |
 | `3x` | 1536px |
+| `4x` | 1920px |
 
 ### Combining variants
 
@@ -366,6 +369,24 @@ Three families paint with a tone (see the table of colours above): `co-` the tex
 
 You can write the three on one element (`co-lead bg-mute bd-main`): each one has its own variable, so they never fight.
 The percentage classes share one `color-mix` per family, so a page has three of them at most.
+
+### Gradients and masks
+
+| Class | What it does |
+|---|---|
+| `bi-t` `bi-r` `bi-b` `bi-l` `bi-45` | background-image: a gradient towards that side, or at that angle |
+| `mi-t` `mi-r` `mi-b` `mi-l` `mi-45` | mask-image: the box (picture or text) fades out towards that side |
+| `gs-{tone}` `ge-{tone}` | gradient start and end colour (`gs-main/40` too). An end without a colour is transparent |
+| `gs-20p` `ge-80p` | where each end sits. Masks use the same two |
+
+```html
+<div class="bi-r gs-main ge-info"></div>
+<div class="bi-b gs-main/40 ge-body ge-60p"></div>
+<img class="mi-b gs-60p" src="photo.jpg" alt="">
+```
+
+Sides are physical here: they do not flip on right-to-left pages. `bi-` replaces any background picture of the element
+(the arrow of a `select`, the hover shade of a button), and `mi-` does not go on an element that paints an icon.
 
 ### Text
 
