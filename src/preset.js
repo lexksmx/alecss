@@ -118,7 +118,7 @@ const read = (property, variable, fallback) => ({ [property]: `var(${variable}${
 const colourReaders = {
 	co: reader({ color: "var(--co)" }),
 	bg: reader({ "background-color": "var(--bg)" }),
-	bd: reader({ "border-color": "var(--bd)", "border-style": "var(--bd-s,solid)", "border-width": "var(--bd-w,1px)" }),
+	bd: reader({ "border-color": "var(--bd)", "border-style": "var(--bd-s,solid)" }),
 	ol: reader({ outline: "2px solid var(--ol)", "outline-offset": "2px" }),
 };
 
@@ -410,9 +410,10 @@ const makeRules = (toneList) => [
 
 	// Screen readers
 	["sr-o", { position: "absolute", width: "1px", height: "1px", overflow: "hidden", "clip-path": "inset(50%)" }],
+	// :where keeps the shown state weak, so f: classes can change it (sr-f f:po-f).
 	[/^sr-f$/, () => [
 		{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", "clip-path": "inset(50%)" },
-		{ [symbols.selector]: (s) => `${s}:focus`, position: "static", width: "auto", height: "auto", overflow: "visible", "clip-path": "none" },
+		{ [symbols.selector]: (s) => `${s}:where(:focus)`, position: "static", width: "auto", height: "auto", overflow: "visible", "clip-path": "none" },
 	]],
 
 	// Overflow and scrolling
@@ -438,14 +439,15 @@ const makeRules = (toneList) => [
 	// Full-bleed background: the colour reaches both edges of the window.
 	["bg-f", [colourReaders.bg, { "border-image": "conic-gradient(var(--bg) 0 0) fill 0 / 1 / 0 100vw", "background-color": "transparent" }]],
 
-	// Borders: bw- all sides, then one side at a time.
+	// Borders, as in CSS: bd- the colour, bw- the width of all sides, btw- of one side (border-top-width). The base draws no
+	// border (border:0 solid), so a width is what makes it appear; the side widths come after bw-, so they win.
 	sized("bw", "--bd-w", reader({ "border-style": "var(--bd-s,solid)", "border-width": "var(--bd-w)" })),
-	sized("bwx", "--bwx", read("border-inline-width", "--bwx")),
-	sized("bwy", "--bwy", read("border-block-width", "--bwy")),
-	sized("bwt", "--bwt", read("border-block-start-width", "--bwt")),
-	sized("bwr", "--bwr", read("border-inline-end-width", "--bwr")),
-	sized("bwb", "--bwb", read("border-block-end-width", "--bwb")),
-	sized("bwl", "--bwl", read("border-inline-start-width", "--bwl")),
+	sized("bxw", "--bxw", read("border-inline-width", "--bxw")),
+	sized("byw", "--byw", read("border-block-width", "--byw")),
+	sized("btw", "--btw", read("border-block-start-width", "--btw")),
+	sized("brw", "--brw", read("border-inline-end-width", "--brw")),
+	sized("bbw", "--bbw", read("border-block-end-width", "--bbw")),
+	sized("blw", "--blw", read("border-inline-start-width", "--blw")),
 	["ff-sa", { "font-family": "var(--ff-sa)" }],
 	["ff-mo", { "font-family": "var(--ff-mo)" }],
 	["ff-se", { "font-family": "var(--ff-se)" }],
@@ -480,6 +482,9 @@ const makeRules = (toneList) => [
 	sized("gp", "--gp", read("gap", "--gp")),
 	sized("gx", "--gx", read("column-gap", "--gx")),
 	sized("gy", "--gy", read("row-gap", "--gy")),
+	// Room for a sticky header when jumping to an anchor: spt- on <html>, smt- on the target.
+	sized("spt", "--spt", read("scroll-padding-block-start", "--spt")),
+	sized("smt", "--smt", read("scroll-margin-block-start", "--smt"), { negative: true }),
 
 	// Radius: all corners, two corners of a side, one corner.
 	sized("br", "--br", read("border-radius", "--br"), { full: pill }),
@@ -615,7 +620,10 @@ const variants = [
 	importantVariant,
 	pseudoVariant("h:b:", "before", true),
 	pseudoVariant("h:a:", "after", true),
-	(matcher) => (matcher.startsWith("h:") ? { matcher: matcher.slice(2), handle: (input, next) => next(hovered(input)) } : undefined),
+	(matcher) => (matcher.startsWith("h:") ? {
+		matcher: matcher.slice(2),
+		handle: (input, next) => next(hovered(input)),
+	} : undefined),
 	prefixVariant("f:", (input) => `${input}:focus-visible`),
 	prefixVariant("d:", (input) => `.dark ${input}`),
 	pseudoVariant("b:", "before", false),

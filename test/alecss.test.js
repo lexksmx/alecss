@@ -24,14 +24,20 @@ test("values: pixels in rem, 1px, percent, fraction, auto, full, free", async ()
 });
 
 test("sides share the letters x y t r b l, logical", async () => {
-	const out = await css("mt-8 pr-8 int-0 inl-0 bwb-1 brtl-8 brt-8");
+	const out = await css("mt-8 pr-8 int-0 inl-0 bbw-1 brtl-8 brt-8");
 	assert.ok(out.includes("margin-block-start:var(--mt)"));
 	assert.ok(out.includes("padding-inline-end:var(--pr)"));
 	assert.ok(out.includes("inset-block-start:var(--int)"));
 	assert.ok(out.includes("inset-inline-start:var(--inl)"));
-	assert.ok(out.includes("border-block-end-width:var(--bwb)"));
+	assert.ok(out.includes("border-block-end-width:var(--bbw)"));
 	assert.ok(out.includes("border-start-start-radius:var(--brtl)"));
 	assert.ok(out.includes("border-start-end-radius:var(--brt)"));
+});
+
+test("borders: bd- colour, bw- width, btw- one side", async () => {
+	const out = await css("bd-base bw-1 btw-2");
+	for (const piece of ["--bd:var(--base)", "--bd-w:1px", "--btw:.125rem", "border-block-start-width:var(--btw)"]) assert.ok(out.includes(piece), piece);
+	assert.ok(!out.includes("--bd-w:0"));
 });
 
 test("flex: fl- and the value says the property, each with its own variable", async () => {
@@ -336,4 +342,19 @@ test("states, shadows and translate: right selectors, nothing inherited", async 
 		assert.ok(css.includes(part), part);
 	const plain = await build({ content: '<i class="pd-8">' });
 	for (const part of ["--bs-c", "--tlx", "al-sp"]) assert.ok(!plain.includes(part), part);
+});
+
+test("sr-f stays weak on focus, so f: classes can change it", async () => {
+	const out = await build({ content: '<a class="sr-f f:po-f">' });
+	assert.ok(out.includes(".sr-f:where(:focus){position:static"));
+	assert.ok(out.includes(".f\\:po-f:focus-visible{"));
+});
+
+test("spt- and smt- leave room above an anchor", async () => {
+	const out = await build({ content: '<i class="spt-96 smt-96">' });
+	for (const part of ["scroll-padding-block-start:var(--spt)", "--spt:6rem", "scroll-margin-block-start:var(--smt)", "--smt:6rem"]) assert.ok(out.includes(part), part);
+});
+
+test("buttons have no automatic hover: the hover colour is always written (h:bg-)", async () => {
+	assert.ok(!(await css("h:bg-main md:h:bg-mute")).includes("--hv"));
 });

@@ -177,7 +177,7 @@ A class has the shape `family-value`: the first part says **what** changes, the 
 | Part | Rule | Examples |
 |---|---|---|
 | The family | always two letters | `bg` background, `ds` display, `fl` flex, `gc` grid columns, `mt` margin top |
-| A third letter | only means a side (`t` top, `r` right, `b` bottom, `l` left, `x` left and right, `y` top and bottom) or min / max | `int-0` top inset, `bwb-1` bottom border width, `maxw-640` max width |
+| A third letter | only means a side (`t` top, `r` right, `b` bottom, `l` left, `x` left and right, `y` top and bottom) or min / max | `int-0` top inset, `bbw-1` bottom border width, `maxw-640` max width |
 | One family, several jobs | the value says which job | `fl-c` direction, `fl-w` wrap, `fl-1` flex amount |
 | Sides are logical | `l` is the start and `r` the end, so right-to-left pages turn by themselves | `ml-8` is the margin at the start |
 
@@ -214,7 +214,7 @@ Buttons and the current page of a `.pagination` read `--bg`, `--co` and `--bd`, 
 | `-md:` | below 720px |
 | `@md:` | when the box marked `cq` is 720px or more |
 | `-@md:` | when that box is below 720px |
-| `h:` | hover, only where there is a mouse (nothing stays hovered after a tap) |
+| `h:` | hover, only where there is a mouse (nothing stays hovered after a tap). buttons have no automatic hover shade: write one (`h:bg-main-60`) |
 | `f:` | keyboard focus (focus-visible) |
 | `d:` | dark theme (`.dark` on the root) |
 | `b:` `a:` | `::before`, `::after` (with `co-` and `fz-`, also the icon inside) |
@@ -338,6 +338,7 @@ A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `
 | `pd px py pt pr pb pl` | padding |
 | `mg mx my mt mr mb ml` | margin (`a` auto, negative) |
 | `gp gx gy` | gap, column gap, row gap |
+| `spt` `smt` | scroll padding top (on `<html>`), scroll margin top (on the target): room for a sticky header |
 | `wi he` | width, height (`a`, `f`; `wi-` also `fc` and fractions) |
 | `maxw minw maxh minh` | max / min width and height |
 | `ar-16/9` `ar-[21/9]` | aspect-ratio |
@@ -346,9 +347,9 @@ A number is **pixels written in rem**: `gp-16` is `1rem`, `gp-24` is `1.5rem`, `
 
 | Class | Property |
 |---|---|
-| `bd-{tone}` `bd-{tone}/30` `bd-n` | border colour, with a percentage, transparent |
+| `bd-{tone}` `bd-{tone}/30` `bd-n` | border colour, with a percentage, transparent (it draws nothing until a `bw-` width is given) |
 | `bw-` | border width, all sides |
-| `bwx bwy bwt bwr bwb bwl` | border width of some sides |
+| `btw brw bbw blw bxw byw` | border width of some sides (`btw` top, as in `border-top-width`): `bd-base btw-1` is a top border only, `bd-base bw-1 btw-2` is 1px with a 2px top |
 | `br-` | radius (`f` a pill: `calc(infinity * 1px)`, never an ellipse) |
 | `brt brr brb brl` | radius of the two corners of a side |
 | `brtl brtr brbl brbr` | radius of one corner |
@@ -432,7 +433,7 @@ Sides are physical here: they do not flip on right-to-left pages. `bi-` replaces
 | `cu-` | cursor: `p d na g w t` |
 | `ws-` `ow-a` | white-space `n nw p pw`; overflow-wrap anywhere |
 | `us-` | user-select `n a t` |
-| `sr-o` `sr-f` | only for screen readers (`sr-f` shows on focus) |
+| `sr-o` `sr-f` | only for screen readers (`sr-f` shows on focus; `f:` classes can change how, as in `sr-f f:po-f`) |
 
 ### Icons
 

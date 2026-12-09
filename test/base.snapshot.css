@@ -28,7 +28,7 @@ color-scheme:light;
 .dark{color-scheme:dark}
 }
 @layer base{
-*{--bs-c:initial;--bs-i:initial;--tlx:initial;--tly:initial;--gs:initial;--ge:initial;--gs-at:initial;--ge-at:initial;--bd-w:initial;box-sizing:border-box;margin:0;min-width:0;scrollbar-color:var(--text) transparent;scrollbar-width:thin}
+*{--bs-c:initial;--bs-i:initial;--tlx:initial;--tly:initial;--gs:initial;--ge:initial;--gs-at:initial;--ge-at:initial;--bd-w:initial;box-sizing:border-box;border:0 solid;margin:0;min-width:0;scrollbar-color:var(--text) transparent;scrollbar-width:thin}
 ::before,::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-wrap:break-word;tab-size:4;scrollbar-gutter:stable;overscroll-behavior:contain;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 body{min-height:100dvh;background-color:var(--body);display:flex;flex-direction:column;overflow-x:clip;font-family:var(--ff-sa);line-height:1.5;color:var(--text)}
@@ -227,11 +227,9 @@ width:min(100% - var(--cont-m), var(--cont-w,120rem));margin-inline:auto;
 --bd:var(--base);
 --co:var(--text);
 --ic-co:inherit;
---hv:light-dark(rgb(0 0 0/.08),rgb(255 255 255/.14));
 background-color:var(--bg);border:var(--bd-w,1px) solid var(--bd);color:var(--co);min-width:var(--wh);min-height:var(--wh);gap:var(--gp);align-items:var(--ai);justify-content:var(--jc);border-radius:var(--br);font-size:var(--fz);line-height:var(--lh);text-align:var(--ta);padding:var(--py) var(--px);font-weight:var(--fw);text-decoration:none;cursor:pointer;display:inline-flex;flex-shrink:0;font-family:inherit;
 & :where(.svg,.icon,.b\:icon,.a\:icon),&::before,&::after{color:var(--ic-co);flex-shrink:0}
 &:where(:not(:disabled,.disabled)){
-@media (hover:hover){&:hover{background-image:linear-gradient(var(--hv),var(--hv))}}
 &:active{transform:scale(.96)}
 }
 }
@@ -249,7 +247,7 @@ details{
 display:flex;-webkit-user-select:none;user-select:none;align-items:center;cursor:pointer;justify-content:space-between;
 & h4{font-weight:inherit;font-size:inherit}
 &+p{margin-top:0}
-&::after{margin-inline-start:auto;margin-inline-end:0;font-size:1.25rem}
+&::after{margin-inline:auto 0;font-size:1.25rem}
 [open]>&{
 &::after{transform:rotate(180deg)}
 }
